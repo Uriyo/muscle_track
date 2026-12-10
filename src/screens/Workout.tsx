@@ -1,21 +1,23 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useNavigate } from 'react-router'
 import { ExerciseCard } from '../components/ExerciseCard'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { VoiceButton } from '../components/Voice'
-import { ROUTINE_BY_ID } from '../data/routines'
+import { routineName } from '../data/routines'
 import { db, type SetEntry } from '../db'
+import { targetFor, useRoutines } from '../lib/routines'
 import { useActiveWorkout, useExerciseMap, useNow } from '../hooks/useData'
 import { useRestTimer } from '../hooks/useRestTimer'
 import { useWakeLock } from '../hooks/useWakeLock'
 import { formatClock } from '../lib/time'
-import { addExerciseToWorkout, deleteWorkout, finishWorkout } from '../lib/workouts'
+import { addExerciseToWorkout, deleteWorkout, finishWorkout, swapExerciseInWorkout } from '../lib/workouts'
 
 export function Workout() {
   const navigate = useNavigate()
   const workout = useActiveWorkout()
   const exercises = useExerciseMap()
+  const routines = useRoutines()
   const rest = useRestTimer()
   const sets = useLiveQuery(
     () => (workout ? db.sets.where({ workoutId: workout.id }).sortBy('at') : Promise.resolve([] as SetEntry[])),
@@ -42,7 +44,7 @@ export function Workout() {
     return map
   }, [sets])
 
-  if (workout === undefined || sets === undefined) return null
+  if (workout === undefined || sets === undefined || routines === undefined) return null
   if (workout === null) return leaving ? null : <Navigate to="/" replace />
 
   // Exercises with sets but missing from the list (shouldn't happen) still show up.
@@ -55,7 +57,8 @@ export function Workout() {
     ids.find((id) => !byExercise.has(id)) ??
     ids[0]
 
-  const title = workout.routineId ? ROUTINE_BY_ID.get(workout.routineId)?.name : 'Workout'
+  const title = routineName(workout.routineId)
+  const plan = routines.find((r) => r.id === workout.routineId)
   const workingSets = sets.filter((s) => !s.warmup).length
 
   const finish = async () => {
@@ -99,6 +102,10 @@ export function Workout() {
         {ids.map((id) => {
           const ex = exercises.get(id)
           if (!ex) return null
+          const target = targetFor(plan?.items, id)
+          // "Pull-ups or lat pulldown": offer the other one, unless it's already in today's list.
+          const otherId = target ? (target.exerciseId === id ? target.alt : target.exerciseId) : undefined
+          const other = otherId && !ids.includes(otherId) ? exercises.get(otherId) : undefined
           return (
             <ExerciseCard
               key={id}
@@ -107,6 +114,19 @@ export function Workout() {
               sets={byExercise.get(id) ?? []}
               expanded={id === expandedId}
               onExpand={() => setFocusId(id)}
+              target={target}
+              swap={
+                other
+                  ? {
+                      name: other.name,
+                      // Keep the swapped-in exercise open.
+                      onSwap: () => {
+                        setFocusId(other.id)
+                        void swapExerciseInWorkout(workout.id, id, other.id)
+                      },
+                    }
+                  : undefined
+              }
             />
           )
         })}
@@ -117,6 +137,11 @@ export function Workout() {
         <button type="button" className="secondary-btn block" onClick={() => setPicking(true)}>
           Add exercise
         </button>
+        {plan && (
+          <Link to={`/routines/${plan.id}`} className="text-btn edit-plan">
+            Edit your {plan.name} day
+          </Link>
+        )}
         <button type="button" className="text-btn danger" onClick={() => void discard()}>
           Discard workout
         </button>

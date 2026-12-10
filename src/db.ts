@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { Exercise } from './data/exercises'
-import type { RoutineId } from './data/routines'
+import type { RoutineId, RoutineItem } from './data/routines'
 
 /** 1 = changed on this device and not uploaded yet. (IndexedDB can't index booleans.) */
 export type Dirty = 0 | 1
@@ -57,10 +57,18 @@ export interface WeightEntry {
   dirty: Dirty
 }
 
+/** A training day you've changed. Days you haven't touched use the starter plan in code. */
+export interface StoredRoutine {
+  id: RoutineId
+  items: RoutineItem[]
+  dirty: Dirty
+  mtime: number
+}
+
 /** A local delete waiting to be uploaded (the cloud keeps a soft-deleted row). */
 export interface Deletion {
   id: number
-  table: 'workouts' | 'sets' | 'body_weights' | 'custom_exercises'
+  table: 'workouts' | 'sets' | 'body_weights' | 'custom_exercises' | 'routines'
   key: string
 }
 
@@ -75,6 +83,7 @@ export const db = new Dexie('gym-log') as Dexie & {
   workouts: EntityTable<Workout, 'id'>
   sets: EntityTable<SetEntry, 'id'>
   weights: EntityTable<WeightEntry, 'id'>
+  routines: EntityTable<StoredRoutine, 'id'>
   deletions: EntityTable<Deletion, 'id'>
   meta: EntityTable<Meta, 'key'>
 }
@@ -114,6 +123,11 @@ db.version(3)
     await tx.table('weights').toCollection().modify((w) => Object.assign(w, { dirty: 1 }))
     await tx.table('exercises').toCollection().modify((e) => Object.assign(e, { dirty: 1 }))
   })
+
+// v4: training days you've edited.
+db.version(4).stores({
+  routines: 'id, dirty',
+})
 
 export async function getMeta(key: string): Promise<string | undefined> {
   return (await db.meta.get(key))?.value

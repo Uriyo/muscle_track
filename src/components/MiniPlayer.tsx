@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useLocation } from 'react-router'
-import { ROUTINE_BY_ID } from '../data/routines'
+import { routineName } from '../data/routines'
 import { db } from '../db'
 import { useActiveWorkout, useExerciseMap, useNow } from '../hooks/useData'
 import { useRestTimer } from '../hooks/useRestTimer'
@@ -26,7 +26,7 @@ export function MiniPlayer() {
 
   if (pathname === '/workout' || !active) return <RestTimerBar />
 
-  const title = active.routineId ? ROUTINE_BY_ID.get(active.routineId)?.name : 'Workout'
+  const title = routineName(active.routineId)
   const sub = last ? `${exercises.get(last.exerciseId)?.name ?? 'Exercise'}, ${count ?? 0} sets` : 'No sets yet'
   const resting = rest.timer && rest.remaining > 0
   const progress = resting && rest.timer ? rest.remaining / rest.timer.total : 0

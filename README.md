@@ -30,10 +30,12 @@ Copy `.env.example` to `.env`:
 
 ## Supabase
 
-- **Schema**: `supabase/migrations/`. Tables `workouts`, `sets`, `custom_exercises`, `body_weights`, `ai_calls`, each
-  with row-level security so a user only ever sees their own rows. Anonymous access is refused. Deletes are soft
-  (`deleted = true`) so other devices learn about them; `updated_at` is set by the server and is the pull cursor.
-  Apply with `supabase db push --db-url "postgresql://postgres:<DB_PASS>@db.<ref>.supabase.co:5432/postgres"`.
+- **Schema**: `supabase/migrations/`. Tables `workouts`, `sets`, `custom_exercises`, `body_weights`, `routines`
+  (only the days you've edited) and `ai_calls`, each with row-level security so a user only ever sees their own rows.
+  Anonymous access is refused. Deletes are soft (`deleted = true`) so other devices learn about them; `updated_at` is
+  set by the server and is the pull cursor. Apply with `supabase link --project-ref <ref>` once, then
+  `SUPABASE_DB_PASSWORD=<DB_PASS> supabase db push --linked` (goes through the IPv4 pooler; the direct
+  `db.<ref>.supabase.co` address is IPv6-only).
 - **Sync** (`src/lib/sync.ts`): every local write marks its row unsynced (or records a delete) and schedules a sync.
   A sync uploads unsynced rows, then downloads anything changed since the last pull. Rows with unsent local changes
   aren't overwritten. The first account to sign in on a device adopts the data already there; a different account
@@ -53,6 +55,12 @@ Copy `.env.example` to `.env`:
 
 ## What's in the app
 
+- **Routines**: a four-day starter plan (Push, Pull, Legs, Upper) with sets × reps targets, e.g. bench press 4 × 6–8,
+  and "or" choices (pull-ups or lat pulldown, dips or close-grip bench) you can swap between during the workout.
+  Library → Routines lets you add, remove and reorder exercises and change sets and reps for each day; "Reset to the
+  starter plan" undoes your changes. Days rotate Push → Pull → Legs → Upper. During a workout each card shows its
+  target and counts sets against it (2/4), and the first time you do an exercise it starts at the top of the range.
+  The starter plan is `src/data/routines.ts`.
 - **Home** (Spotify-style): quick-start tiles, an "Up next" routine with a round start button, today's weigh-in,
   level and weekly streak, weekly quests, the body glance, badges and recent workouts. A now-playing bar follows you
   around while a workout is in progress (current exercise and rest countdown).
@@ -78,8 +86,8 @@ Copy `.env.example` to `.env`:
   all 11 muscles, and your least-trained part lately, e.g. "Rear delt: 4 sets"), and badges like Rear guard, Long
   head, Calf week and Ten tonnes.
 - **Weight**: one-tap logging, 7-day average, change and kg-per-week trend, a chart with a tap readout, history.
-- **Library**: workouts and exercises (tap one for its form guide); create your own exercises with main and helper
-  muscles.
+- **Library**: workouts, routines (your training days) and exercises (tap one for its form guide); create your own
+  exercises with main and helper muscles.
 - **Account**: Google sign-in, sync status, dark or light theme.
 
 ## How sets are counted

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { BUILTIN_EXERCISES } from '../data/exercises'
-import { ROUTINE_BY_ID } from '../data/routines'
+import { STARTER_BY_ID } from '../data/routines'
 import { parseVoice, wordsToDigits } from './voice'
 
 const all = BUILTIN_EXERCISES
-const push = ROUTINE_BY_ID.get('push')!.exerciseIds.map((id) => all.find((e) => e.id === id)!)
+const push = STARTER_BY_ID.get('push')!.items.map(({ exerciseId: id }) => all.find((e) => e.id === id)!)
 const p = (t: string, inWorkout = push) => parseVoice(t, inWorkout, all)
 
 describe('number words', () => {
@@ -49,7 +49,7 @@ describe('voice commands', () => {
   })
 
   it('prefers exercises in the current workout', () => {
-    expect(p('curl 30 for 10', ROUTINE_BY_ID.get('pull')!.exerciseIds.map((id) => all.find((e) => e.id === id)!))).toMatchObject({
+    expect(p('curl 30 for 10', STARTER_BY_ID.get('pull')!.items.map(({ exerciseId: id }) => all.find((e) => e.id === id)!))).toMatchObject({
       exerciseId: 'barbell-curl',
     })
     expect(p('hammer curls 14 for 12', [])).toMatchObject({ exerciseId: 'hammer-curl' })

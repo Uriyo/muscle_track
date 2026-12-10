@@ -9,8 +9,8 @@
 
 import type { Exercise } from '../data/exercises'
 import type { RegionId } from '../data/muscles'
-import type { RoutineId } from '../data/routines'
-import { db, getMeta, setMeta, type Deletion, type SetEntry, type WeightEntry, type Workout } from '../db'
+import { cleanItems, type RoutineId, type RoutineItem } from '../data/routines'
+import { db, getMeta, setMeta, type Deletion, type SetEntry, type StoredRoutine, type WeightEntry, type Workout } from '../db'
 import { supabase } from './supabase'
 
 // ---------- Change tracking (called by every write) ----------
@@ -72,6 +72,14 @@ export interface RemoteExercise {
   secondary_regions: string[]
   rest_sec: number
   unit: string
+  deleted: boolean
+  updated_at?: string
+}
+
+export interface RemoteRoutine {
+  user_id: string
+  id: string
+  items: RoutineItem[]
   deleted: boolean
   updated_at?: string
 }
@@ -166,6 +174,14 @@ export function exerciseFromRemote(r: RemoteExercise): Exercise {
   }
 }
 
+export function routineToRemote(r: StoredRoutine, userId: string): RemoteRoutine {
+  return { user_id: userId, id: r.id, items: r.items, deleted: false }
+}
+
+export function routineFromRemote(r: RemoteRoutine): StoredRoutine {
+  return { id: r.id as RoutineId, items: cleanItems(r.items), dirty: 0, mtime: Date.now() }
+}
+
 // ---------- Sync state (for the UI) ----------
 
 export interface SyncState {
@@ -233,15 +249,22 @@ async function syncOnce(): Promise<void> {
   }
 }
 
-const SYNCED_TABLES = ['workouts', 'sets', 'body_weights', 'custom_exercises'] as const
+const SYNCED_TABLES = ['workouts', 'sets', 'body_weights', 'custom_exercises', 'routines'] as const
 
 async function claimDevice(userId: string): Promise<void> {
   const owner = await getMeta('owner')
   if (owner === userId) return
   if (owner) {
     // Another account's copy: replace it with this account's data.
-    await db.transaction('rw', [db.workouts, db.sets, db.weights, db.exercises, db.deletions, db.meta], async () => {
-      await Promise.all([db.workouts.clear(), db.sets.clear(), db.weights.clear(), db.exercises.clear(), db.deletions.clear()])
+    await db.transaction('rw', [db.workouts, db.sets, db.weights, db.exercises, db.routines, db.deletions, db.meta], async () => {
+      await Promise.all([
+        db.workouts.clear(),
+        db.sets.clear(),
+        db.weights.clear(),
+        db.exercises.clear(),
+        db.routines.clear(),
+        db.deletions.clear(),
+      ])
       await Promise.all(SYNCED_TABLES.map((t) => db.meta.delete(`cursor:${t}`)))
     })
   }
@@ -306,6 +329,18 @@ async function push(userId: string): Promise<void> {
       .anyOf([...sent.keys()])
       .modify((w) => {
         if (w.at === sent.get(w.id)) w.dirty = 0
+      })
+  }
+
+  for (const batch of chunks(await db.routines.where('dirty').equals(1).toArray())) {
+    const { error } = await sb.from('routines').upsert(batch.map((r) => routineToRemote(r, userId)), { onConflict: 'user_id,id' })
+    if (error) throw error
+    const sent = new Map(batch.map((r) => [r.id, r.mtime]))
+    await db.routines
+      .where('id')
+      .anyOf([...sent.keys()])
+      .modify((r) => {
+        if (r.mtime === sent.get(r.id)) r.dirty = 0
       })
   }
 
@@ -403,6 +438,17 @@ async function pull(): Promise<void> {
         } else {
           await db.weights.add(weightFromRemote(r) as WeightEntry)
         }
+      }
+    }),
+  )
+
+  await pullTable<RemoteRoutine>('routines', (rows) =>
+    db.transaction('rw', db.routines, async () => {
+      for (const r of rows) {
+        const local = await db.routines.get(r.id as RoutineId)
+        if (local?.dirty) continue
+        if (r.deleted) await db.routines.delete(r.id as RoutineId)
+        else await db.routines.put(routineFromRemote(r))
       }
     }),
   )

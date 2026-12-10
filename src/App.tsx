@@ -9,6 +9,7 @@ import { Account } from './screens/Account'
 import { Home } from './screens/Home'
 import { Library } from './screens/Library'
 import { NewExercise } from './screens/NewExercise'
+import { RoutineEditor } from './screens/Routines'
 import { Summary } from './screens/Summary'
 import { Weight } from './screens/Weight'
 import { Welcome } from './screens/Welcome'
@@ -49,6 +50,8 @@ function Shell() {
           <Route path="/history/:id" element={<WorkoutDetail />} />
           <Route path="/exercises/new" element={<NewExercise />} />
           <Route path="/account" element={<Account />} />
+          <Route path="/routines/:id" element={<RoutineEditor />} />
+          <Route path="/routines" element={<Navigate to="/library?tab=routines" replace />} />
           {DemoSheet && (
             <Route
               path="/dev/demos"

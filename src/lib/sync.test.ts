@@ -6,7 +6,7 @@ type Row = Record<string, unknown>
 const server = {
   user: 'user-a' as string | null,
   clock: 0,
-  tables: { workouts: [] as Row[], sets: [] as Row[], custom_exercises: [] as Row[], body_weights: [] as Row[] } as Record<string, Row[]>,
+  tables: { workouts: [] as Row[], sets: [] as Row[], custom_exercises: [] as Row[], body_weights: [] as Row[], routines: [] as Row[] } as Record<string, Row[]>,
 }
 const stamp = () => new Date(Date.UTC(2026, 0, 1) + ++server.clock).toISOString()
 const keyCols: Record<string, string[]> = {
@@ -14,6 +14,7 @@ const keyCols: Record<string, string[]> = {
   sets: ['id'],
   custom_exercises: ['user_id', 'id'],
   body_weights: ['user_id', 'day'],
+  routines: ['user_id', 'id'],
 }
 const sameKey = (table: string, a: Row, b: Row) => keyCols[table].every((c) => a[c] === b[c])
 const ok = <T,>(data?: T) => Promise.resolve({ data, error: null })
@@ -65,7 +66,8 @@ Object.defineProperty(globalThis.navigator, 'onLine', { value: true, configurabl
 
 const { db, newUid } = await import('../db')
 const { syncNow } = await import('./sync')
-const { startWorkout, logSet, deleteSet, finishWorkout, deleteWorkout } = await import('./workouts')
+const { startWorkout, logSet, deleteSet, finishWorkout, deleteWorkout, swapExerciseInWorkout } = await import('./workouts')
+const { saveRoutine, resetRoutine, getRoutine } = await import('./routines')
 const { saveWeight } = await import('./weightLog')
 
 /** A fresh install: empty local database, same signed-in user. */
@@ -237,6 +239,59 @@ describe('sync', () => {
       Reflect.deleteProperty(crypto, 'randomUUID')
     }
     expect(typeof crypto.randomUUID).toBe('function')
+  })
+
+  it('syncs the days you edit, and resets spread to your other devices', async () => {
+    const mine = [
+      { exerciseId: 'dips', sets: 5, reps: [6, 10] as const },
+      { exerciseId: 'bench-press', sets: 3, reps: [5, 5] as const },
+    ]
+    await saveRoutine('push', mine)
+    await syncNow()
+    expect(server.tables.routines).toEqual([expect.objectContaining({ id: 'push', user_id: 'user-a', deleted: false, items: mine })])
+    expect(await db.routines.where('dirty').equals(1).count()).toBe(0)
+
+    // A new phone gets your version.
+    await newDevice()
+    await syncNow()
+    expect(await getRoutine('push')).toMatchObject({ edited: true, items: mine })
+
+    // Reset there: the cloud row is soft-deleted, so the first phone goes back to the starter plan too.
+    await resetRoutine('push')
+    await syncNow()
+    expect(server.tables.routines[0].deleted).toBe(true)
+    expect((await getRoutine('push')).edited).toBe(false)
+    expect((await getRoutine('push')).items[0]).toMatchObject({ exerciseId: 'bench-press', sets: 4, reps: [6, 8] })
+  })
+
+  it('a reset followed by a new edit keeps the edit', async () => {
+    await saveRoutine('legs', [{ exerciseId: 'squat', sets: 5, reps: [5, 5] }])
+    await syncNow()
+    await resetRoutine('legs')
+    await saveRoutine('legs', [{ exerciseId: 'leg-press', sets: 4, reps: [10, 12] }])
+    await syncNow()
+    expect(server.tables.routines[0]).toMatchObject({ deleted: false, items: [{ exerciseId: 'leg-press', sets: 4, reps: [10, 12] }] })
+  })
+
+  it('starts each day from your current plan, and swaps the "or" exercise in place', async () => {
+    const upper = await db.workouts.get(await startWorkout('upper'))
+    expect(upper!.exerciseIds).toEqual([
+      'incline-bench-press',
+      'chest-supported-row',
+      'db-shoulder-press',
+      'straight-arm-pulldown',
+      'cable-fly',
+      'incline-db-curl',
+      'dips',
+    ])
+    await swapExerciseInWorkout(upper!.id, 'dips', 'close-grip-bench')
+    expect((await db.workouts.get(upper!.id))!.exerciseIds.at(-1)).toBe('close-grip-bench')
+    await deleteWorkout(upper!.id)
+
+    await saveRoutine('pull', [{ exerciseId: 'lat-pulldown', sets: 3, reps: [10, 12] }])
+    const pull = await db.workouts.get(await startWorkout('pull'))
+    expect(pull!.exerciseIds).toEqual(['lat-pulldown'])
+    expect(pull!.routineId).toBe('pull')
   })
 
   it('a discarded empty workout leaves no trace in the cloud', async () => {

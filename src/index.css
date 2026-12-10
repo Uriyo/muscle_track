@@ -616,6 +616,53 @@ a {
   color: #fff;
 }
 
+/* Sets done out of today's target: "2/4". Partly done keeps the neutral chip with full-strength ink. */
+.ex-card-count:has(.ex-card-of) {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  min-width: 52px;
+  padding: 0 10px;
+  border-radius: 999px;
+  line-height: 36px;
+}
+
+.ex-card-count.partial {
+  color: var(--ink);
+}
+
+.ex-card-of {
+  font-size: 0.9rem;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.ex-card-target {
+  margin-top: 2px;
+  font-size: 0.88rem;
+}
+
+.ex-card-target .num {
+  font-weight: 700;
+}
+
+.ex-card-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.ex-card-actions .text-btn {
+  padding: 6px 0;
+  min-height: 36px;
+  text-align: right;
+}
+
+.workout-foot .edit-plan {
+  display: inline-flex;
+  align-items: center;
+}
+
 .ex-card.expanded {
   padding: 16px;
   border: 2px solid var(--ink);
@@ -3183,4 +3230,150 @@ a {
   grid-column: 1 / -1;
   padding: 0 8px 8px;
   font-size: 0.85rem;
+}
+
+/* ---------- Routines: your training days ---------- */
+
+.lib-note {
+  margin: 4px 0 12px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.back-link::before {
+  content: '‹';
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.routine-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.routine-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.routine-item {
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.routine-item.open {
+  border-color: var(--muted);
+}
+
+.routine-item-main {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.routine-item-num {
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.routine-item-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.routine-item-name {
+  font-weight: 600;
+}
+
+.routine-item-meta {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.routine-item-meta .num {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.routine-item-main .form-chevron {
+  color: var(--muted);
+}
+
+.routine-item-edit {
+  padding: 0 12px 8px;
+}
+
+.routine-steppers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.routine-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.routine-field .stepper {
+  grid-template-columns: 34px 1fr 34px;
+  height: 48px;
+  color: var(--ink);
+}
+
+.routine-field .stepper-value .num {
+  font-size: 1.35rem;
+}
+
+.routine-field .stepper-unit:empty {
+  display: none;
+}
+
+.routine-item-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.routine-item-actions .text-btn:disabled {
+  opacity: 0.35;
+}
+
+.routine-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
 }

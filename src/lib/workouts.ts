@@ -1,6 +1,7 @@
 import Dexie from 'dexie'
 import { db, newUid, type SetEntry, type Workout } from '../db'
-import { ROUTINE_BY_ID, type RoutineId } from '../data/routines'
+import type { RoutineId } from '../data/routines'
+import { getRoutine } from './routines'
 import type { SetValues } from './suggest'
 import { recordDeletion, requestSync } from './sync'
 
@@ -20,20 +21,12 @@ export async function lastFinishedRoutine(): Promise<RoutineId | undefined> {
   return w?.routineId
 }
 
-/** Starts a workout. A routine reuses the exercise list from the last time you did it. */
+/** Starts a workout with your current plan for that day (Library → Routines). */
 export async function startWorkout(routineId?: RoutineId): Promise<number> {
   const active = await getActiveWorkout()
   if (active) return active.id
 
-  let exerciseIds: string[] = []
-  if (routineId) {
-    const last = await db.workouts
-      .orderBy('startedAt')
-      .reverse()
-      .filter((w) => w.routineId === routineId && !!w.endedAt)
-      .first()
-    exerciseIds = last?.exerciseIds.length ? last.exerciseIds : (ROUTINE_BY_ID.get(routineId)?.exerciseIds ?? [])
-  }
+  const exerciseIds = routineId ? (await getRoutine(routineId)).items.map((i) => i.exerciseId) : []
 
   const id = await db.workouts.add({ uid: newUid(), startedAt: Date.now(), routineId, exerciseIds, ...changed() })
   requestSync()
@@ -68,6 +61,17 @@ export async function addExerciseToWorkout(workoutId: number, exerciseId: string
   const w = await db.workouts.get(workoutId)
   if (!w || w.exerciseIds.includes(exerciseId)) return
   await db.workouts.update(workoutId, { exerciseIds: [...w.exerciseIds, exerciseId], ...changed() })
+  requestSync()
+}
+
+/** Swap an exercise for its "or" choice (e.g. pull-ups for lat pulldowns), keeping its place in the list. */
+export async function swapExerciseInWorkout(workoutId: number, fromId: string, toId: string): Promise<void> {
+  const w = await db.workouts.get(workoutId)
+  if (!w || !w.exerciseIds.includes(fromId)) return
+  const exerciseIds = w.exerciseIds.includes(toId)
+    ? w.exerciseIds.filter((id) => id !== fromId)
+    : w.exerciseIds.map((id) => (id === fromId ? toId : id))
+  await db.workouts.update(workoutId, { exerciseIds, ...changed() })
   requestSync()
 }
 

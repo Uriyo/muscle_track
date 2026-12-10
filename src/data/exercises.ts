@@ -37,6 +37,7 @@ export const BUILTIN_EXERCISES: Exercise[] = [
   // Shoulders
   ex('overhead-press', 'Overhead press', 'barbell', ['shoulders.front'], ['shoulders.side', 'triceps.lateral'], BIG),
   ex('db-shoulder-press', 'Dumbbell shoulder press', 'dumbbell', ['shoulders.front'], ['shoulders.side', 'triceps.lateral'], BIG),
+  ex('seated-overhead-press', 'Seated overhead press', 'barbell', ['shoulders.front'], ['shoulders.side', 'triceps.lateral'], BIG),
   ex('lateral-raise', 'Lateral raise', 'dumbbell', ['shoulders.side']),
   ex('cable-lateral-raise', 'Cable lateral raise', 'cable', ['shoulders.side']),
   ex('reverse-fly', 'Reverse fly', 'dumbbell', ['shoulders.rear'], ['back.mid']),
@@ -57,6 +58,8 @@ export const BUILTIN_EXERCISES: Exercise[] = [
   ex('barbell-row', 'Barbell row', 'barbell', ['back.mid'], ['back.lats', 'shoulders.rear', 'biceps.curl', 'back.lower'], BIG),
   ex('cable-row', 'Seated cable row', 'cable', ['back.mid'], ['back.lats', 'shoulders.rear', 'biceps.curl'], BIG),
   ex('db-row', 'One-arm dumbbell row', 'dumbbell', ['back.mid'], ['back.lats', 'biceps.curl']),
+  ex('chest-supported-row', 'Chest-supported row', 'dumbbell', ['back.mid'], ['back.lats', 'shoulders.rear', 'biceps.curl']),
+  ex('straight-arm-pulldown', 'Straight-arm pulldown', 'cable', ['back.lats'], ['triceps.long']),
   ex('shrug', 'Shrug', 'dumbbell', ['back.traps'], ['forearms.flexors']),
   ex('deadlift', 'Deadlift', 'barbell', ['back.lower', 'glutes', 'hamstrings.hinge'], ['quads', 'back.traps', 'forearms.flexors'], 180),
   ex('back-extension', 'Back extension', 'bodyweight', ['back.lower'], ['glutes', 'hamstrings.hinge']),
@@ -65,6 +68,7 @@ export const BUILTIN_EXERCISES: Exercise[] = [
   ex('barbell-curl', 'Barbell curl', 'barbell', ['biceps.curl']),
   ex('db-curl', 'Dumbbell curl', 'dumbbell', ['biceps.curl']),
   ex('hammer-curl', 'Hammer curl', 'dumbbell', ['biceps.brachialis'], ['forearms.extensors']),
+  ex('incline-db-curl', 'Incline dumbbell curl', 'dumbbell', ['biceps.curl']),
 
   // Triceps
   ex('triceps-pushdown', 'Triceps pushdown', 'cable', ['triceps.lateral']),

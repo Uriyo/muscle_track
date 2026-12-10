@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { SetList } from '../components/SetList'
 import { MUSCLES } from '../data/muscles'
-import { ROUTINE_BY_ID } from '../data/routines'
+import { routineName } from '../data/routines'
 import { db, type SetEntry } from '../db'
 import type { Exercise } from '../data/exercises'
 import { useExerciseMap, useNow } from '../hooks/useData'
@@ -49,7 +49,7 @@ export function WorkoutDetail() {
 
   return (
     <div className="screen-pad">
-      <h1 className="screen-title">{workout.routineId ? ROUTINE_BY_ID.get(workout.routineId)?.name : 'Workout'}</h1>
+      <h1 className="screen-title">{routineName(workout.routineId)}</h1>
       <p className="screen-sub">
         {formatDay(workout.startedAt)}, {formatDuration(workout.endedAt - workout.startedAt)}
       </p>

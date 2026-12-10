@@ -7,7 +7,7 @@ import { Cover, coverFor, type CoverKind } from '../components/Cover'
 import { VoiceButton } from '../components/Voice'
 import { WeightLogger } from '../components/WeightLogger'
 import { MUSCLES, volumeStatus } from '../data/muscles'
-import { ROUTINES, ROUTINE_BY_ID, nextRoutineId, type RoutineId } from '../data/routines'
+import { nextRoutineId, routineName, type RoutineId } from '../data/routines'
 import { db } from '../db'
 import { useActiveWorkout, useNow } from '../hooks/useData'
 import { useProgress } from '../hooks/useHistory'
@@ -17,6 +17,7 @@ import { formatKg, formatSetCount } from '../lib/format'
 import { formatDay, formatDuration, startOfWeek } from '../lib/time'
 import { dayKey, rollingAverage } from '../lib/weight'
 import { useWeights } from '../lib/weightLog'
+import { useRoutines } from '../lib/routines'
 import { lastFinishedRoutine, startWorkout } from '../lib/workouts'
 
 function greeting(now: number): string {
@@ -39,6 +40,7 @@ export function Home() {
   const week = useWeekVolume(startOfWeek(now))
   const prog = useProgress(now)
   const weights = useWeights()
+  const routines = useRoutines()
 
   const begin = async (routineId?: RoutineId) => {
     primeAudio()
@@ -47,15 +49,15 @@ export function Home() {
     navigate('/workout')
   }
 
-  if (active === undefined || lastRoutine === undefined) return null
+  if (active === undefined || lastRoutine === undefined || !routines) return null
 
   const next = nextRoutineId(lastRoutine ?? undefined)
-  const nextRoutine = ROUTINE_BY_ID.get(next)!
+  const nextRoutine = routines.find((r) => r.id === next)!
   const untrained = MUSCLES.filter((m) => week.muscles[m.id] === 0)
   const today = weights?.find((w) => w.day === dayKey(now))
 
   const tiles: { kind: CoverKind; title: string; onClick: () => void; sub?: string }[] = [
-    ...ROUTINES.map((r) => ({ kind: r.id as CoverKind, title: r.name, onClick: () => void begin(r.id) })),
+    ...routines.map((r) => ({ kind: r.id as CoverKind, title: r.name, onClick: () => void begin(r.id) })),
     { kind: 'empty', title: 'Free workout', onClick: () => void begin() },
     {
       kind: 'weight',
@@ -63,7 +65,6 @@ export function Home() {
       sub: today ? `${formatKg(today.kg)} kg` : 'Log today',
       onClick: () => navigate('/weight'),
     },
-    { kind: 'week', title: 'Your week', sub: `${week.workingSets} sets`, onClick: () => navigate('/summary') },
   ]
 
   return (
@@ -91,7 +92,7 @@ export function Home() {
         <Link to="/workout" className="up-next live">
           <Cover kind={coverFor(active.routineId)} size="md" />
           <span className="up-next-text">
-            <span className="up-next-title">{active.routineId ? ROUTINE_BY_ID.get(active.routineId)?.name : 'Workout'}</span>
+            <span className="up-next-title">{routineName(active.routineId)}</span>
             <span className="up-next-meta">
               Training now, {formatDuration(now - active.startedAt)}, {activeSetCount ?? 0} sets
             </span>
@@ -103,12 +104,12 @@ export function Home() {
       ) : (
         <section className="up-next" aria-label="Up next">
           <Cover kind={next} size="md" />
-          <span className="up-next-text">
+          <Link to={`/routines/${next}`} className="up-next-text">
             <span className="up-next-title">{nextRoutine.name} day</span>
             <span className="up-next-meta">
-              {lastRoutine ? 'Next in your rotation' : 'Your first workout'}: {nextRoutine.exerciseIds.length} exercises
+              {lastRoutine ? 'Next in your rotation' : 'Your first workout'}: {nextRoutine.items.length} exercises
             </span>
-          </span>
+          </Link>
           <button type="button" className="play-btn" aria-label={`Start ${nextRoutine.name.toLowerCase()}`} onClick={() => void begin(next)}>
             <PlayIcon />
           </button>
@@ -257,7 +258,7 @@ function RecentWorkouts() {
       {recent.map((w) => (
         <Link key={w.id} to={`/history/${w.id}`} className="recent-card">
           <Cover kind={coverFor(w.routineId)} size="md" />
-          <span className="recent-name">{w.routineId ? ROUTINE_BY_ID.get(w.routineId)?.name : 'Workout'}</span>
+          <span className="recent-name">{routineName(w.routineId)}</span>
           <span className="recent-meta">
             {formatDay(w.startedAt)}, {w.sets} sets
           </span>

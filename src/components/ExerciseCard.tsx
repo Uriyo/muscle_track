@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import type { Exercise } from '../data/exercises'
+import { formatTarget, type RoutineItem } from '../data/routines'
 import { REGION_BY_ID } from '../data/muscles'
 import type { SetEntry } from '../db'
 import { db } from '../db'
@@ -22,17 +23,23 @@ interface Props {
   sets: SetEntry[]
   expanded: boolean
   onExpand: () => void
+  /** Today's target from the routine, if this exercise is in it. */
+  target?: RoutineItem
+  /** The "or" choice you can swap to before logging. */
+  swap?: { name: string; onSwap: () => void }
 }
 
-export function ExerciseCard({ workoutId, exercise, sets, expanded, onExpand }: Props) {
+export function ExerciseCard({ workoutId, exercise, sets, expanded, onExpand, target, swap }: Props) {
   const rest = useRestTimer()
   const toast = useToast()
   // undefined = still loading, null = never done before
   const previous = useLiveQuery(() => previousSessionSets(exercise.id, workoutId), [exercise.id, workoutId])
   const previousSets = previous?.sets ?? []
-  const suggestion = suggestNextSet(sets, previousSets, firstTimeDefaults(exercise))
+  const suggestion = suggestNextSet(sets, previousSets, firstTimeDefaults(exercise, target?.reps))
   const workingCount = sets.filter((s) => !s.warmup).length
   const regions = exercise.primary.map((r) => REGION_BY_ID.get(r)?.name).join(', ')
+  const targetText = target ? formatTarget(target, exercise.unit) : undefined
+  const done = !!target && workingCount >= target.sets
 
   const lastTime =
     previous === undefined
@@ -71,9 +78,17 @@ export function ExerciseCard({ workoutId, exercise, sets, expanded, onExpand }: 
                 .filter((s) => !s.warmup)
                 .map((s) => formatSet(exercise, s.weight, s.reps))
                 .join(', ')
-            : regions}
+            : targetText
+              ? `Target ${targetText}`
+              : regions}
         </span>
-        <span className={`ex-card-count ${workingCount > 0 ? 'has-sets' : ''}`}>{workingCount}</span>
+        <span
+          className={`ex-card-count ${target ? (done ? 'has-sets' : workingCount > 0 ? 'partial' : '') : workingCount > 0 ? 'has-sets' : ''}`}
+          aria-label={target ? `${workingCount} of ${target.sets} sets` : `${workingCount} sets`}
+        >
+          {workingCount}
+          {target && <span className="ex-card-of">/{target.sets}</span>}
+        </span>
       </button>
     )
   }
@@ -84,11 +99,28 @@ export function ExerciseCard({ workoutId, exercise, sets, expanded, onExpand }: 
         <div>
           <h2 className="ex-card-title">{exercise.name}</h2>
           <p className="ex-card-muscles">{regions}</p>
+          {targetText && (
+            <p className="ex-card-target">
+              Target <span className="num">{targetText}</span>
+              {workingCount > 0 && (
+                <>
+                  , <span className="num">{Math.min(workingCount, target!.sets)}</span> of <span className="num">{target!.sets}</span> done
+                </>
+              )}
+            </p>
+          )}
         </div>
         {sets.length === 0 && (
-          <button type="button" className="text-btn" onClick={() => void removeExerciseFromWorkout(workoutId, exercise.id)}>
-            Remove
-          </button>
+          <div className="ex-card-actions">
+            {swap && (
+              <button type="button" className="text-btn" onClick={swap.onSwap}>
+                Swap for {swap.name}
+              </button>
+            )}
+            <button type="button" className="text-btn" onClick={() => void removeExerciseFromWorkout(workoutId, exercise.id)}>
+              Remove
+            </button>
+          </div>
         )}
       </header>
 

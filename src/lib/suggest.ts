@@ -32,7 +32,8 @@ function valuesOf({ weight, reps, warmup }: SetValues): SetValues {
 }
 
 /** Starting values the first time you do an exercise: an empty bar, light dumbbells, etc. */
-export function firstTimeDefaults(ex: Exercise): SetValues {
+/** Starting values the first time. With a routine target, aim for the top of its range with a light weight. */
+export function firstTimeDefaults(ex: Exercise, targetReps?: readonly [number, number]): SetValues {
   const weight = { barbell: 20, dumbbell: 10, cable: 20, machine: 20, bodyweight: 0 }[ex.equipment]
-  return { weight, reps: ex.unit === 'seconds' ? 30 : 10, warmup: false }
+  return { weight, reps: targetReps?.[1] ?? (ex.unit === 'seconds' ? 30 : 10), warmup: false }
 }

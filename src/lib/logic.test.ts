@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BUILTIN_EXERCISES } from '../data/exercises'
-import { nextRoutineId } from '../data/routines'
+import { cleanItems, formatTarget, nextRoutineId } from '../data/routines'
 import { suggestNextSet, type SetValues } from './suggest'
 import { shiftWeek, startOfWeek } from './time'
 import { setsPerMuscle, setsPerRegion } from './volume'
@@ -103,18 +103,65 @@ describe('exercise library', () => {
     for (const r of MUSCLES.flatMap((m) => m.regions)) expect(covered.has(r.id), r.id).toBe(true)
   })
 
-  it('routines only reference real exercises', async () => {
-    const { ROUTINES } = await import('../data/routines')
-    for (const r of ROUTINES) for (const id of r.exerciseIds) expect(exercises.has(id), id).toBe(true)
+  it('the starter plan only uses real exercises, with sensible targets', async () => {
+    const { STARTER_ROUTINES } = await import('../data/routines')
+    for (const r of STARTER_ROUTINES)
+      for (const i of r.items) {
+        expect(exercises.has(i.exerciseId), i.exerciseId).toBe(true)
+        if (i.alt) expect(exercises.has(i.alt), i.alt).toBe(true)
+        expect(i.sets).toBeGreaterThan(0)
+        expect(i.reps[0]).toBeLessThanOrEqual(i.reps[1])
+      }
   })
 })
 
 describe('routines', () => {
-  it('rotates push → pull → legs → push', () => {
+  it('rotates push → pull → legs → upper → push', () => {
     expect(nextRoutineId(undefined)).toBe('push')
     expect(nextRoutineId('push')).toBe('pull')
     expect(nextRoutineId('pull')).toBe('legs')
-    expect(nextRoutineId('legs')).toBe('push')
+    expect(nextRoutineId('legs')).toBe('upper')
+    expect(nextRoutineId('upper')).toBe('push')
+  })
+
+  it('has the four-day starter plan from the brief', async () => {
+    const { STARTER_BY_ID } = await import('../data/routines')
+    const plan = (id: 'push' | 'pull' | 'legs' | 'upper') => STARTER_BY_ID.get(id)!.items.map((i) => `${i.exerciseId} ${formatTarget(i)}`)
+    expect(plan('push')).toEqual([
+      'bench-press 4 × 6–8',
+      'seated-overhead-press 3 × 8–10',
+      'incline-db-press 3 × 10–12',
+      'lateral-raise 3 × 15',
+      'triceps-pushdown 3 × 12',
+      'overhead-triceps-extension 2 × 12–15',
+    ])
+    expect(STARTER_BY_ID.get('pull')!.items[1]).toMatchObject({ exerciseId: 'pull-up', alt: 'lat-pulldown' })
+    expect(plan('legs')[0]).toBe('squat 4 × 6–8')
+    expect(STARTER_BY_ID.get('upper')!.items.at(-1)).toMatchObject({ exerciseId: 'dips', alt: 'close-grip-bench', sets: 3, reps: [10, 10] })
+  })
+
+  it('formats targets', () => {
+    expect(formatTarget({ sets: 4, reps: [6, 8] })).toBe('4 × 6–8')
+    expect(formatTarget({ sets: 3, reps: [15, 15] })).toBe('3 × 15')
+    expect(formatTarget({ sets: 3, reps: [30, 45] }, 'seconds')).toBe('3 × 30–45 s')
+  })
+
+  it('drops malformed routine rows from the cloud', () => {
+    expect(
+      cleanItems([
+        { exerciseId: 'squat', sets: 4, reps: [6, 8] },
+        { exerciseId: 'squat', sets: 2, reps: [5, 5] }, // duplicate
+        { exerciseId: '', sets: 3, reps: [8, 12] },
+        { exerciseId: 'dips', sets: 0, reps: [8, 12] },
+        { exerciseId: 'dips', sets: 3, reps: [12, 8] },
+        { exerciseId: 'pull-up', sets: 3, reps: [8, 12], alt: 'lat-pulldown' },
+        'junk',
+      ]),
+    ).toEqual([
+      { exerciseId: 'squat', sets: 4, reps: [6, 8] },
+      { exerciseId: 'pull-up', sets: 3, reps: [8, 12], alt: 'lat-pulldown' },
+    ])
+    expect(cleanItems({ not: 'a list' })).toEqual([])
   })
 })
 

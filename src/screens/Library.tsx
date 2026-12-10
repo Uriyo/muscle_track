@@ -1,10 +1,12 @@
 import { Link, useSearchParams } from 'react-router'
 import { ExerciseList } from './Exercises'
 import { WorkoutList } from './History'
+import { RoutineList } from './Routines'
 
 export function Library() {
   const [params, setParams] = useSearchParams()
-  const tab = params.get('tab') === 'exercises' ? 'exercises' : 'workouts'
+  const asked = params.get('tab')
+  const tab = asked === 'exercises' || asked === 'routines' ? asked : 'workouts'
 
   return (
     <div className="screen-pad library">
@@ -24,13 +26,21 @@ export function Library() {
         <button
           type="button"
           className="pill"
+          aria-pressed={tab === 'routines'}
+          onClick={() => setParams({ tab: 'routines' }, { replace: true })}
+        >
+          Routines
+        </button>
+        <button
+          type="button"
+          className="pill"
           aria-pressed={tab === 'exercises'}
           onClick={() => setParams({ tab: 'exercises' }, { replace: true })}
         >
           Exercises
         </button>
       </div>
-      {tab === 'workouts' ? <WorkoutList /> : <ExerciseList />}
+      {tab === 'workouts' ? <WorkoutList /> : tab === 'routines' ? <RoutineList /> : <ExerciseList />}
     </div>
   )
 }

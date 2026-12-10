@@ -978,6 +978,79 @@ export const DEMOS: Record<string, Demo> = {
       'Rise high onto your toes. Bent knees shift the work to the soleus.',
     ],
   },
+
+  // Added with the four-day starter plan
+  'seated-overhead-press': {
+    view: 'side',
+    keys: [
+      { hip: [96, 146], torso: -6, head: -10, ankles: [136, 184], upper: 0.7, wrists: { from: 'shoulder', at: [7, -4] } },
+      { hip: [96, 146], torso: -6, ankles: [136, 184], wrists: { from: 'shoulder', at: [3, -47] } },
+    ],
+    tempo: [1.0, 0.4, 1.4, 0.4],
+    props: [...flatBench(70, 122, 153), { kind: 'rod', from: [85, 150], to: [78, 86], w: 8, back: true }, barbellSide()],
+    say: ['Press straight up, head through', 'Lower to your upper chest'],
+    cues: [
+      'Sit tall with your back on the pad, the bar on the front of your shoulders, hands just outside them.',
+      'Press straight up, moving your head back a little so the bar clears your chin, then bring your head through.',
+      'Lower under control to your upper chest. Keep your back on the pad instead of arching.',
+    ],
+  },
+  'chest-supported-row': {
+    view: 'side',
+    keys: [
+      { hip: [82, 130], torso: 52, ankles: [70, 184], wrists: [115, 151] },
+      { hip: [82, 130], torso: 52, ankles: [70, 184], wrists: [98, 121] },
+    ],
+    tempo: [0.9, 0.4, 1.3, 0.3],
+    props: [
+      { kind: 'shape', d: box(66, 141, 98, 147) },
+      { kind: 'rod', from: [93, 144], to: [132, 113], w: 8, back: true },
+      { kind: 'rod', from: [98, 147], to: [98, 189], w: 4, back: true },
+      { kind: 'rod', from: [132, 116], to: [132, 189], w: 4, back: true },
+      { kind: 'dumbbells', look: 'end' },
+    ],
+    say: ['Row your elbows back', 'Lower until your arms hang straight'],
+    cues: [
+      'Lie face down on a bench set to 30–45°, chest on the pad, dumbbells hanging under your shoulders.',
+      'Row the dumbbells toward your lower ribs, driving your elbows back past your body.',
+      'Lower until your arms are straight. The pad stops you using your lower back or swinging.',
+    ],
+  },
+  'straight-arm-pulldown': {
+    view: 'side',
+    keys: [
+      { hip: [94, 118], torso: 15, ankles: FEET, wrists: { from: 'shoulder', angle: 135, reach: 47 } },
+      { hip: [94, 118], torso: 15, ankles: FEET, wrists: { from: 'shoulder', angle: 20, reach: 47 } },
+    ],
+    tempo: [1.0, 0.4, 1.5, 0.3],
+    props: [
+      { kind: 'rod', from: [186, 14], to: [186, 189], w: 8, back: true },
+      { kind: 'wheel', at: [178, 22], r: 5 },
+      { kind: 'cable', from: [178, 22], to: { ref: 'gripN' } },
+      { kind: 'wheel', at: { ref: 'gripN' }, r: 3.5 },
+    ],
+    say: ['Sweep the bar down to your thighs, arms straight', 'Let your arms rise slowly'],
+    cues: [
+      'Face a high pulley, step back and hinge forward a little, arms straight out in front holding the bar.',
+      'Keep your arms straight and sweep the bar down in an arc to your thighs, squeezing your lats.',
+      'Let your arms rise slowly until you feel the lats stretch. Bending the elbows turns it into a pushdown.',
+    ],
+  },
+  'incline-db-curl': {
+    view: 'side',
+    keys: [
+      { hip: [92, 146], torso: -35, ankles: [136, 184], wrists: { from: 'shoulder', at: [1, 47] } },
+      { hip: [92, 146], torso: -35, ankles: [136, 184], wrists: { from: 'shoulder', at: [10.5, 8.8] } },
+    ],
+    tempo: [1.0, 0.3, 1.6, 0.4],
+    props: [...flatBench(80, 126, 153), { kind: 'rod', from: [82, 153], to: [52, 110], w: 8, back: true }, { kind: 'dumbbells', look: 'end' }],
+    say: ['Curl up, upper arms still', 'Lower all the way into the stretch'],
+    cues: [
+      'Sit back on a bench set to 45–60° and let your arms hang straight down behind your body.',
+      'Curl the dumbbells up without letting your elbows swing forward.',
+      'Lower all the way. The stretched start position works the long head of the biceps.',
+    ],
+  },
 }
 
 /** Built-in exercises have a demo; custom ones don't. */

@@ -28,8 +28,13 @@ export const FAR: Vec = [-3, -2]
 /**
  * Where a wrist or ankle should be. A plain point is fixed in the scene; `from` makes it follow the shoulder or hip.
  * With `body`, the offset is [toward the chest, down the torso] instead of [x, y], so it turns with the torso.
+ * With `angle`/`reach`, it's a direction from the joint (0° = straight down the torso, + = swinging toward the
+ * chest) and a distance: blending two of these sweeps an arc, so a straight arm stays straight.
  */
-export type Target = Vec | { from: 'shoulder' | 'hip'; at: Vec; body?: boolean }
+export type Target =
+  | Vec
+  | { from: 'shoulder' | 'hip'; at: Vec; body?: boolean }
+  | { from: 'shoulder' | 'hip'; angle: number; reach: number }
 
 export interface Key {
   hip: Vec
@@ -141,7 +146,9 @@ export function ik(root: Vec, target: Vec, a: number, b: number, bend: 1 | -1): 
 
 function lerpTarget(a: Target, b: Target, t: number): Target {
   if (isVec(a) && isVec(b)) return lerpV(a, b, t)
-  if (!isVec(a) && !isVec(b) && a.from === b.from && !!a.body === !!b.body) return { from: a.from, body: a.body, at: lerpV(a.at, b.at, t) }
+  if (isVec(a) || isVec(b) || a.from !== b.from) return t < 0.5 ? a : b
+  if ('angle' in a && 'angle' in b) return { from: a.from, angle: lerp(a.angle, b.angle, t), reach: lerp(a.reach, b.reach, t) }
+  if ('at' in a && 'at' in b && !!a.body === !!b.body) return { from: a.from, body: a.body, at: lerpV(a.at, b.at, t) }
   return t < 0.5 ? a : b
 }
 function lerpPair(a: Pair<number> | undefined, b: Pair<number> | undefined, fallback: number, t: number) {
@@ -213,6 +220,10 @@ export function solve(key: Key, view: 'side' | 'front', bends: Bends = {}): Figu
     const fromHip = t.from === 'hip'
     const base = fromHip ? hips[i] : shoulders[i]
     const [f, u] = fromHip ? [frontLow, upLow] : [front, up]
+    if ('angle' in t) {
+      const a = rad(t.angle)
+      return add(base, mul(add(mul(u, -Math.cos(a)), mul(f, Math.sin(a))), t.reach))
+    }
     const off = t.body ? add(mul(f, t.at[0]), mul(u, -t.at[1])) : t.at
     return add(base, off)
   }
