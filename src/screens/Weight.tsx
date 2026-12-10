@@ -26,7 +26,8 @@ const RANGE_TEXT: Record<WeightRange, string> = {
   All: 'all time',
 }
 
-export function Weight() {
+/** Body → Weight. */
+export function WeightPanel() {
   const entries = useWeights()
   const now = useNow(60_000)
   const [range, setRange] = useState<WeightRange>('3M')
@@ -46,8 +47,7 @@ export function Weight() {
   const change = points.length >= 2 ? points[points.length - 1].avg - points[0].avg : null
 
   return (
-    <div className="screen-pad weight-screen">
-      <h1 className="screen-title">Weight</h1>
+    <div className="weight-screen">
 
       {latest ? (
         <div className="weight-hero">

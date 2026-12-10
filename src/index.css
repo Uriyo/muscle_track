@@ -4095,3 +4095,389 @@ a {
     transition: none;
   }
 }
+
+/* ---------- Body: food (protein) and cardio ---------- */
+
+.body-screen {
+  display: flex;
+  flex-direction: column;
+}
+
+.food-panel,
+.cardio-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.food-panel .group-title,
+.cardio-panel .group-title {
+  margin: 6px 0 -6px;
+}
+
+.food-today,
+.cardio-week,
+.today-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.protein-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+}
+
+.protein-eaten {
+  font-size: 2.6rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.protein-of {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.protein-kcal {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.protein-track {
+  height: 10px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.protein-track i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--chart-line);
+  transition: width 400ms ease;
+}
+
+.protein-track.done i {
+  background: var(--green);
+}
+
+.food-target {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.food-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.quick-protein {
+  display: flex;
+  gap: 8px;
+}
+
+.snap-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.snap-icon {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.meal-list li,
+.cardio-list li {
+  border-top: 1px solid var(--line);
+}
+
+.meal-list li:first-child,
+.cardio-list li:first-child {
+  border-top: 0;
+}
+
+.meal-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 8px 8px 8px 16px;
+}
+
+.meal-row-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.meal-row-name {
+  font-weight: 500;
+}
+
+.meal-row-meta {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.meal-row-protein {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.icon-btn.small {
+  width: 40px;
+  height: 40px;
+  font-size: 1.3rem;
+  color: var(--muted);
+  background: transparent;
+  border-color: transparent;
+}
+
+.cardio-week-value {
+  font-family: var(--font-num);
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.cardio-week-meta {
+  margin-top: -6px;
+  color: var(--muted);
+}
+
+/* Home: Today */
+.today-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.today-head h2 {
+  font-family: var(--font-num);
+  font-size: 1.45rem;
+}
+
+.today-head a {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.today-panel {
+  margin-top: 16px;
+}
+
+.today-actions {
+  display: flex;
+}
+
+.today-cardio {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 0.95rem;
+}
+
+.today-cardio .num {
+  font-weight: 700;
+}
+
+/* Workout: cardio card and the two add buttons */
+.workout-foot-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.workout-cardio {
+  padding: 14px 16px;
+}
+
+.workout-cardio-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.workout-cardio-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.workout-cardio-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+}
+
+.workout-cardio-pace {
+  color: var(--muted);
+}
+
+/* Sheets with forms (cardio, meals) */
+.form-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sheet-title {
+  font-family: var(--font-num);
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+
+.sheet-text {
+  color: var(--muted);
+}
+
+.sheet-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.sheet-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.sheet-field .stepper {
+  color: var(--ink);
+}
+
+.sheet-footnote {
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.chip-group .pills {
+  margin-bottom: 0;
+}
+
+.chip-group-title {
+  margin-bottom: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.text-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+}
+
+.meal-photo {
+  width: 100%;
+  max-height: 200px;
+  object-fit: cover;
+  border-radius: var(--radius);
+}
+
+.meal-working {
+  font-weight: 600;
+  text-align: center;
+  padding: 12px 0;
+  animation: meal-pulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes meal-pulse {
+  from {
+    opacity: 0.55;
+  }
+}
+
+.meal-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.meal-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.95rem;
+}
+
+.meal-items .num {
+  flex: none;
+  font-weight: 600;
+}
+
+.meal-portion,
+.meal-note {
+  color: var(--muted);
+}
+
+.meal-note {
+  font-size: 0.9rem;
+}
+
+.meal-confidence {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.meal-hint {
+  display: flex;
+  gap: 8px;
+}
+
+.meal-hint .text-input {
+  flex: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meal-working {
+    animation: none;
+  }
+
+  .protein-track i {
+    transition: none;
+  }
+}

@@ -10,7 +10,20 @@
 import type { Exercise } from '../data/exercises'
 import type { RegionId } from '../data/muscles'
 import { cleanItems, type RoutineId, type RoutineItem } from '../data/routines'
-import { db, getMeta, setMeta, type Deletion, type SetEntry, type StoredRoutine, type WeightEntry, type Workout } from '../db'
+import {
+  db,
+  getMeta,
+  setMeta,
+  type CardioEntry,
+  type CardioType,
+  type Deletion,
+  type MealEntry,
+  type SetEntry,
+  type StoredRoutine,
+  type WeightEntry,
+  type Workout,
+} from '../db'
+import { dayKey } from './weight'
 import { supabase } from './supabase'
 
 // ---------- Change tracking (called by every write) ----------
@@ -80,6 +93,30 @@ export interface RemoteRoutine {
   user_id: string
   id: string
   items: RoutineItem[]
+  deleted: boolean
+  updated_at?: string
+}
+
+export interface RemoteCardio {
+  id: string
+  user_id: string
+  started_at: string
+  type: string
+  minutes: number | string
+  distance_km: number | string | null
+  workout_id: string | null
+  deleted: boolean
+  updated_at?: string
+}
+
+export interface RemoteMeal {
+  id: string
+  user_id: string
+  eaten_at: string
+  name: string
+  protein_g: number | string
+  calories: number | null
+  source: string
   deleted: boolean
   updated_at?: string
 }
@@ -182,6 +219,60 @@ export function routineFromRemote(r: RemoteRoutine): StoredRoutine {
   return { id: r.id as RoutineId, items: cleanItems(r.items), dirty: 0, mtime: Date.now() }
 }
 
+export function cardioToRemote(c: CardioEntry, userId: string): RemoteCardio {
+  return {
+    id: c.uid,
+    user_id: userId,
+    started_at: iso(c.at),
+    type: c.type,
+    minutes: c.minutes,
+    distance_km: c.distanceKm ?? null,
+    workout_id: c.workoutUid ?? null,
+    deleted: false,
+  }
+}
+
+export function cardioFromRemote(r: RemoteCardio): Omit<CardioEntry, 'id'> {
+  return {
+    uid: r.id,
+    type: r.type as CardioType,
+    at: Date.parse(r.started_at),
+    minutes: Number(r.minutes),
+    ...(r.distance_km !== null ? { distanceKm: Number(r.distance_km) } : {}),
+    ...(r.workout_id ? { workoutUid: r.workout_id } : {}),
+    dirty: 0,
+    mtime: Date.now(),
+  }
+}
+
+export function mealToRemote(m: MealEntry, userId: string): RemoteMeal {
+  return {
+    id: m.uid,
+    user_id: userId,
+    eaten_at: iso(m.at),
+    name: m.name,
+    protein_g: m.protein,
+    calories: m.calories ?? null,
+    source: m.source,
+    deleted: false,
+  }
+}
+
+export function mealFromRemote(r: RemoteMeal): Omit<MealEntry, 'id'> {
+  const at = Date.parse(r.eaten_at)
+  return {
+    uid: r.id,
+    at,
+    day: dayKey(at),
+    name: r.name,
+    protein: Number(r.protein_g),
+    ...(r.calories !== null ? { calories: r.calories } : {}),
+    source: r.source as MealEntry['source'],
+    dirty: 0,
+    mtime: Date.now(),
+  }
+}
+
 // ---------- Sync state (for the UI) ----------
 
 export interface SyncState {
@@ -249,20 +340,22 @@ async function syncOnce(): Promise<void> {
   }
 }
 
-const SYNCED_TABLES = ['workouts', 'sets', 'body_weights', 'custom_exercises', 'routines'] as const
+const SYNCED_TABLES = ['workouts', 'sets', 'body_weights', 'custom_exercises', 'routines', 'cardio_sessions', 'meals'] as const
 
 async function claimDevice(userId: string): Promise<void> {
   const owner = await getMeta('owner')
   if (owner === userId) return
   if (owner) {
     // Another account's copy: replace it with this account's data.
-    await db.transaction('rw', [db.workouts, db.sets, db.weights, db.exercises, db.routines, db.deletions, db.meta], async () => {
+    await db.transaction('rw', [db.workouts, db.sets, db.weights, db.exercises, db.routines, db.cardio, db.meals, db.deletions, db.meta], async () => {
       await Promise.all([
         db.workouts.clear(),
         db.sets.clear(),
         db.weights.clear(),
         db.exercises.clear(),
         db.routines.clear(),
+        db.cardio.clear(),
+        db.meals.clear(),
         db.deletions.clear(),
       ])
       await Promise.all(SYNCED_TABLES.map((t) => db.meta.delete(`cursor:${t}`)))
@@ -341,6 +434,30 @@ async function push(userId: string): Promise<void> {
       .anyOf([...sent.keys()])
       .modify((r) => {
         if (r.mtime === sent.get(r.id)) r.dirty = 0
+      })
+  }
+
+  for (const batch of chunks(await db.cardio.where('dirty').equals(1).toArray())) {
+    const { error } = await sb.from('cardio_sessions').upsert(batch.map((c) => cardioToRemote(c, userId)), { onConflict: 'id' })
+    if (error) throw error
+    const sent = new Map(batch.map((c) => [c.id, c.mtime]))
+    await db.cardio
+      .where('id')
+      .anyOf([...sent.keys()])
+      .modify((c) => {
+        if (c.mtime === sent.get(c.id)) c.dirty = 0
+      })
+  }
+
+  for (const batch of chunks(await db.meals.where('dirty').equals(1).toArray())) {
+    const { error } = await sb.from('meals').upsert(batch.map((m) => mealToRemote(m, userId)), { onConflict: 'id' })
+    if (error) throw error
+    const sent = new Map(batch.map((m) => [m.id, m.mtime]))
+    await db.meals
+      .where('id')
+      .anyOf([...sent.keys()])
+      .modify((m) => {
+        if (m.mtime === sent.get(m.id)) m.dirty = 0
       })
   }
 
@@ -449,6 +566,32 @@ async function pull(): Promise<void> {
         if (local?.dirty) continue
         if (r.deleted) await db.routines.delete(r.id as RoutineId)
         else await db.routines.put(routineFromRemote(r))
+      }
+    }),
+  )
+
+  await pullTable<RemoteCardio>('cardio_sessions', (rows) =>
+    db.transaction('rw', db.cardio, async () => {
+      for (const r of rows) {
+        const local = await db.cardio.where('uid').equals(r.id).first()
+        if (local?.dirty) continue
+        if (r.deleted) {
+          if (local) await db.cardio.delete(local.id)
+        } else if (local) await db.cardio.update(local.id, cardioFromRemote(r))
+        else await db.cardio.add(cardioFromRemote(r) as CardioEntry)
+      }
+    }),
+  )
+
+  await pullTable<RemoteMeal>('meals', (rows) =>
+    db.transaction('rw', db.meals, async () => {
+      for (const r of rows) {
+        const local = await db.meals.where('uid').equals(r.id).first()
+        if (local?.dirty) continue
+        if (r.deleted) {
+          if (local) await db.meals.delete(local.id)
+        } else if (local) await db.meals.update(local.id, mealFromRemote(r))
+        else await db.meals.add(mealFromRemote(r) as MealEntry)
       }
     }),
   )

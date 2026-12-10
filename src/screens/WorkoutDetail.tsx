@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { SetList } from '../components/SetList'
 import { MUSCLES } from '../data/muscles'
+import { WorkoutCardio } from '../components/WorkoutCardio'
 import { routineName } from '../data/routines'
 import { db, type SetEntry } from '../db'
 import type { Exercise } from '../data/exercises'
@@ -75,6 +76,8 @@ export function WorkoutDetail() {
           </section>
         )
       })}
+
+      <WorkoutCardio workoutUid={workout.uid} editable />
 
       <p className="footnote">Tap a set to fix a typo. Long-press to mark it as a warm-up.</p>
       <button type="button" className="text-btn danger" onClick={() => void remove()}>

@@ -2,7 +2,9 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { ExerciseCard } from '../components/ExerciseCard'
+import { CardioSheet } from '../components/CardioSheet'
 import { ExercisePicker } from '../components/ExercisePicker'
+import { WorkoutCardio } from '../components/WorkoutCardio'
 import { VoiceButton } from '../components/Voice'
 import { routineName } from '../data/routines'
 import { db, type SetEntry } from '../db'
@@ -28,6 +30,7 @@ export function Workout() {
   // Arriving from "Add to workout" on the body map opens that exercise.
   const [focusId, setFocusId] = useState<string | null>(() => (location.state as { focus?: string } | null)?.focus ?? null)
   const [picking, setPicking] = useState(false)
+  const [addingCardio, setAddingCardio] = useState(false)
   const [confirmFinish, setConfirmFinish] = useState(false)
   // Set while finishing/discarding, so the "no active workout" redirect doesn't override where we're going.
   const [leaving, setLeaving] = useState(false)
@@ -132,13 +135,19 @@ export function Workout() {
             />
           )
         })}
+        <WorkoutCardio workoutUid={workout.uid} editable />
         {ids.length === 0 && <p className="empty">Add your first exercise to start logging.</p>}
       </div>
 
       <div className="workout-foot">
-        <button type="button" className="secondary-btn block" onClick={() => setPicking(true)}>
-          Add exercise
-        </button>
+        <div className="workout-foot-row">
+          <button type="button" className="secondary-btn block" onClick={() => setPicking(true)}>
+            Add exercise
+          </button>
+          <button type="button" className="secondary-btn block" onClick={() => setAddingCardio(true)}>
+            Add cardio
+          </button>
+        </div>
         {plan && (
           <Link to={`/routines/${plan.id}`} className="text-btn edit-plan">
             Edit your {plan.name} day
@@ -149,6 +158,7 @@ export function Workout() {
         </button>
       </div>
 
+      {addingCardio && <CardioSheet workoutUid={workout.uid} onClose={() => setAddingCardio(false)} />}
       {picking && (
         <ExercisePicker
           excludeIds={ids}

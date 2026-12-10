@@ -12,7 +12,7 @@ import { Library } from './screens/Library'
 import { NewExercise } from './screens/NewExercise'
 import { RoutineEditor } from './screens/Routines'
 import { Summary } from './screens/Summary'
-import { Weight } from './screens/Weight'
+import { Body } from './screens/Body'
 import { Welcome } from './screens/Welcome'
 import { Workout } from './screens/Workout'
 import { Wrapped } from './screens/Wrapped'
@@ -33,7 +33,8 @@ function ShortcutHandler() {
     url.searchParams.delete('go')
     window.history.replaceState(null, '', url.pathname + url.search + url.hash)
     if (go === 'start') void startNextWorkout().then(() => navigate('/workout'))
-    else if (go === 'weight') navigate('/weight')
+    else if (go === 'weight') navigate('/body')
+    else if (go === 'meal') navigate('/body?tab=food')
     else if (go === 'week') navigate('/summary')
   }, [navigate])
   return null
@@ -64,7 +65,7 @@ function Shell() {
           <Route path="/" element={<Home />} />
           <Route path="/workout" element={<Workout />} />
           <Route path="/summary" element={<Summary />} />
-          <Route path="/weight" element={<Weight />} />
+          <Route path="/body" element={<Body />} />
           <Route path="/library" element={<Library />} />
           <Route path="/history/:id" element={<WorkoutDetail />} />
           <Route path="/exercises/new" element={<NewExercise />} />
@@ -84,6 +85,7 @@ function Shell() {
           )}
           {/* Old addresses */}
           <Route path="/week" element={<Navigate to="/summary" replace />} />
+          <Route path="/weight" element={<Navigate to="/body" replace />} />
           <Route path="/history" element={<Navigate to="/library" replace />} />
           <Route path="/exercises" element={<Navigate to="/library?tab=exercises" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />

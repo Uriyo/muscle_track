@@ -112,3 +112,91 @@ export function geminiText(response: unknown): string | undefined {
   const r = response as { candidates?: { content?: { parts?: { text?: string }[] } }[] }
   return r.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('')
 }
+
+// ---------- Meal photos ----------
+
+export interface MealItem {
+  name: string
+  /** "about 150 g", "1 cup" */
+  portion: string
+  protein_g: number
+  calories: number
+}
+
+export interface MealEstimate {
+  /** "Butter chicken with rice" */
+  name: string
+  items: MealItem[]
+  protein_g: number
+  calories: number
+  confidence: 'low' | 'medium' | 'high'
+  /** One short sentence: what was assumed, or why there's nothing to count. */
+  note: string
+}
+
+export const MEAL_RULES = `You estimate protein and calories from a photo of a meal, for someone tracking protein for strength training.
+- List the main foods and drinks you can see. Judge each portion from visual cues: plate or tray size, cutlery, typical servings.
+- Give protein in grams and calories in kcal for each item and in total. Use typical nutrition values. Round protein to whole grams and calories to the nearest 10.
+- Be realistic rather than generous. When unsure, assume a typical portion and say what you assumed in the note.
+- Plain water, black coffee and tea count as zero; leave them out unless they're the only thing.
+- If the food is covered or not visible but a label names it, estimate from the label and say so in the note, with low confidence.
+- If the photo isn't food, return no items, zero totals, low confidence, and say so in the note.
+- name: a short plain name for the meal, like "Chicken fried rice" or "Protein shake and banana".`
+
+export const MEAL_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    name: { type: 'STRING' },
+    items: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          name: { type: 'STRING' },
+          portion: { type: 'STRING' },
+          protein_g: { type: 'NUMBER' },
+          calories: { type: 'NUMBER' },
+        },
+        required: ['name', 'portion', 'protein_g', 'calories'],
+      },
+    },
+    protein_g: { type: 'NUMBER' },
+    calories: { type: 'NUMBER' },
+    confidence: { type: 'STRING', enum: ['low', 'medium', 'high'] },
+    note: { type: 'STRING' },
+  },
+  required: ['name', 'items', 'protein_g', 'calories', 'confidence', 'note'],
+}
+
+export function mealPrompt(hint?: string): string {
+  const extra = hint?.trim() ? ` The person adds: "${hint.trim().slice(0, 160)}".` : ''
+  return `Estimate the protein and calories in this meal.${extra}`
+}
+
+/** Like geminiRequest, with a photo (base64, no data: prefix) before the prompt. */
+export function geminiImageRequest(system: string, prompt: string, schema: object, image: { mimeType: string; data: string }) {
+  const req = geminiRequest(system, prompt, schema)
+  req.contents = [{ role: 'user', parts: [{ inlineData: { mimeType: image.mimeType, data: image.data } }, { text: prompt }] as never }]
+  return req
+}
+
+/** Keeps the model's numbers sane: no negatives, no absurd totals, totals at least the items' sum. */
+export function cleanMeal(raw: MealEstimate): MealEstimate {
+  const clamp = (n: unknown, max: number) => Math.min(max, Math.max(0, Math.round(Number(n) || 0)))
+  const items = (Array.isArray(raw.items) ? raw.items : []).slice(0, 12).map((i) => ({
+    name: String(i.name ?? '').slice(0, 60),
+    portion: String(i.portion ?? '').slice(0, 40),
+    protein_g: clamp(i.protein_g, 300),
+    calories: clamp(i.calories, 5000),
+  }))
+  const sumP = items.reduce((n, i) => n + i.protein_g, 0)
+  const sumC = items.reduce((n, i) => n + i.calories, 0)
+  return {
+    name: String(raw.name ?? '').slice(0, 80) || 'Meal',
+    items,
+    protein_g: items.length ? sumP : clamp(raw.protein_g, 300),
+    calories: items.length ? sumC : clamp(raw.calories, 5000),
+    confidence: raw.confidence === 'high' || raw.confidence === 'medium' ? raw.confidence : 'low',
+    note: String(raw.note ?? '').slice(0, 200),
+  }
+}

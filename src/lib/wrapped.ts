@@ -4,7 +4,9 @@
 import type { BodyPartKey } from '../data/bodyMap'
 import type { Exercise } from '../data/exercises'
 import { MUSCLES } from '../data/muscles'
-import type { SetEntry, WeightEntry, Workout } from '../db'
+import type { CardioEntry, MealEntry, SetEntry, WeightEntry, Workout } from '../db'
+import { CARDIO_NAME } from '../data/cardio'
+import { DEFAULT_G_PER_KG, proteinTarget } from './protein'
 import { formatSet } from './format'
 import { personalBests, progress } from './gamify'
 import { bodyHeat, type PartHeat } from './heat'
@@ -25,6 +27,10 @@ export interface WrappedInput {
   exercises: Map<string, Exercise>
   monthStart: number
   now: number
+  cardio?: CardioEntry[]
+  meals?: MealEntry[]
+  /** Protein target setting (grams per kg of body weight). */
+  gramsPerKg?: number
 }
 
 export interface Ranked {
@@ -75,6 +81,10 @@ export interface MonthWrapped {
   levelsGained: number
   badges: string[]
   lastMonth: { workouts: number; volumeKg: number } | null
+  /** Cardio and sport. */
+  active: { sessions: number; minutes: number; km: number; top: string | null } | null
+  /** Days with food logged, and how many reached the protein target. */
+  protein: { daysLogged: number; daysOnTarget: number; average: number } | null
   personality: Personality
 }
 
@@ -127,7 +137,7 @@ function scoreText(ex: Exercise | undefined, score: number, weighted: boolean): 
   return `${Math.round(score)} kg`
 }
 
-export function monthWrapped({ workouts, sets, weights, exercises, monthStart, now }: WrappedInput): MonthWrapped {
+export function monthWrapped({ workouts, sets, weights, exercises, monthStart, now, cardio = [], meals = [], gramsPerKg = DEFAULT_G_PER_KG }: WrappedInput): MonthWrapped {
   const start = startOfMonth(monthStart)
   const end = shiftMonth(start, 1)
   const inMonth = (t: number) => t >= start && t < end
@@ -244,6 +254,34 @@ export function monthWrapped({ workouts, sets, weights, exercises, monthStart, n
     sets.filter((s) => s.at >= prevStart && s.at < start).reduce((sum, s) => sum + setVolume(exercises.get(s.exerciseId), s), 0),
   )
 
+  // Cardio and sport
+  const monthCardio = cardio.filter((c) => inMonth(c.at))
+  const byType = new Map<string, number>()
+  for (const c of monthCardio) byType.set(c.type, (byType.get(c.type) ?? 0) + c.minutes)
+  const topType = [...byType].sort((a, b) => b[1] - a[1])[0]?.[0]
+  const active = monthCardio.length
+    ? {
+        sessions: monthCardio.length,
+        minutes: Math.round(monthCardio.reduce((n, c) => n + c.minutes, 0)),
+        km: Math.round(monthCardio.reduce((n, c) => n + (c.distanceKm ?? 0), 0) * 10) / 10,
+        top: topType ? CARDIO_NAME[topType as keyof typeof CARDIO_NAME] : null,
+      }
+    : null
+
+  // Protein: each day against the target for your body weight at the time
+  const perDay = new Map<string, number>()
+  for (const m of meals) if (inMonth(m.at)) perDay.set(m.day, (perDay.get(m.day) ?? 0) + m.protein)
+  const sortedWeights = [...weights].sort((a, b) => a.day.localeCompare(b.day))
+  const weightOn = (day: string) => [...sortedWeights].reverse().find((w) => w.day <= day)?.kg ?? sortedWeights.at(-1)?.kg
+  const days = [...perDay]
+  const protein = days.length
+    ? {
+        daysLogged: days.length,
+        daysOnTarget: days.filter(([day, g]) => g >= proteinTarget(weightOn(day), gramsPerKg)).length,
+        average: Math.round(days.reduce((n, [, g]) => n + g, 0) / days.length),
+      }
+    : null
+
   const base = {
     monthStart: start,
     name: monthName(start, now),
@@ -274,6 +312,8 @@ export function monthWrapped({ workouts, sets, weights, exercises, monthStart, n
     levelsGained: after.level - before.level,
     badges,
     lastMonth: prevWorkouts.length ? { workouts: prevWorkouts.length, volumeKg: prevVolume } : null,
+    active,
+    protein,
   }
   return { ...base, personality: personalityFor(base, timeIdx, timeCount) }
 }

@@ -6,7 +6,7 @@ type Row = Record<string, unknown>
 const server = {
   user: 'user-a' as string | null,
   clock: 0,
-  tables: { workouts: [] as Row[], sets: [] as Row[], custom_exercises: [] as Row[], body_weights: [] as Row[], routines: [] as Row[] } as Record<string, Row[]>,
+  tables: { workouts: [] as Row[], sets: [] as Row[], custom_exercises: [] as Row[], body_weights: [] as Row[], routines: [] as Row[], cardio_sessions: [] as Row[], meals: [] as Row[] } as Record<string, Row[]>,
 }
 const stamp = () => new Date(Date.UTC(2026, 0, 1) + ++server.clock).toISOString()
 const keyCols: Record<string, string[]> = {
@@ -15,6 +15,8 @@ const keyCols: Record<string, string[]> = {
   custom_exercises: ['user_id', 'id'],
   body_weights: ['user_id', 'day'],
   routines: ['user_id', 'id'],
+  cardio_sessions: ['id'],
+  meals: ['id'],
 }
 const sameKey = (table: string, a: Row, b: Row) => keyCols[table].every((c) => a[c] === b[c])
 const ok = <T,>(data?: T) => Promise.resolve({ data, error: null })
@@ -68,6 +70,8 @@ const { db, newUid } = await import('../db')
 const { syncNow } = await import('./sync')
 const { startWorkout, logSet, deleteSet, finishWorkout, deleteWorkout, swapExerciseInWorkout } = await import('./workouts')
 const { saveRoutine, resetRoutine, getRoutine } = await import('./routines')
+const { logCardio, deleteCardio } = await import('./cardio')
+const { addMeal, deleteMeal } = await import('./food')
 const { saveWeight } = await import('./weightLog')
 
 /** A fresh install: empty local database, same signed-in user. */
@@ -292,6 +296,45 @@ describe('sync', () => {
     const pull = await db.workouts.get(await startWorkout('pull'))
     expect(pull!.exerciseIds).toEqual(['lat-pulldown'])
     expect(pull!.routineId).toBe('pull')
+  })
+
+  it('syncs cardio and meals, including deletes', async () => {
+    const w = await logSampleWorkout()
+    const workout = await db.workouts.get(w)
+    await logCardio({ type: 'run', minutes: 25, distanceKm: 4.2, workoutUid: workout!.uid })
+    const walk = await logCardio({ type: 'walk', minutes: 40 })
+    await addMeal({ name: 'Chicken fried rice', protein: 18, calories: 400, source: 'photo' })
+    const shake = await addMeal({ name: 'Protein shake', protein: 25, source: 'quick' })
+    await syncNow()
+    expect(server.tables.cardio_sessions).toHaveLength(2)
+    expect(server.tables.cardio_sessions.find((c) => c.type === 'run')).toMatchObject({ minutes: 25, distance_km: 4.2, workout_id: workout!.uid })
+    expect(server.tables.meals.map((m) => m.protein_g).sort()).toEqual([18, 25])
+
+    await deleteCardio(walk)
+    await deleteMeal(shake)
+    await syncNow()
+    expect(server.tables.cardio_sessions.find((c) => c.type === 'walk')?.deleted).toBe(true)
+
+    await newDevice()
+    await syncNow()
+    const cardio = await db.cardio.toArray()
+    expect(cardio).toEqual([expect.objectContaining({ type: 'run', minutes: 25, distanceKm: 4.2, workoutUid: workout!.uid, dirty: 0 })])
+    const meals = await db.meals.toArray()
+    expect(meals).toEqual([expect.objectContaining({ name: 'Chicken fried rice', protein: 18, calories: 400, source: 'photo' })])
+    expect(meals[0].day).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+
+  it('a workout with only cardio is kept; deleting a workout deletes its cardio', async () => {
+    const w = await startWorkout()
+    const uid = (await db.workouts.get(w))!.uid
+    await logCardio({ type: 'run', minutes: 30, workoutUid: uid })
+    expect(await finishWorkout(w)).toBe(true)
+    await syncNow()
+    await deleteWorkout(w)
+    expect(await db.cardio.count()).toBe(0)
+    await syncNow()
+    expect(server.tables.cardio_sessions[0].deleted).toBe(true)
+    expect(server.tables.workouts[0].deleted).toBe(true)
   })
 
   it('a discarded empty workout leaves no trace in the cloud', async () => {

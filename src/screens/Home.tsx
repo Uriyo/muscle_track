@@ -6,6 +6,7 @@ import { BodyFigures } from '../components/BodyMap'
 import { Cover, coverFor, type CoverKind } from '../components/Cover'
 import { VoiceButton } from '../components/Voice'
 import { WeightLogger } from '../components/WeightLogger'
+import { TodayPanel } from '../components/TodayPanel'
 import { WrappedBanner } from '../components/WrappedEntry'
 import { MUSCLES, volumeStatus } from '../data/muscles'
 import { nextRoutineId, routineName, type RoutineId } from '../data/routines'
@@ -64,7 +65,7 @@ export function Home() {
       kind: 'weight',
       title: 'Weight',
       sub: today ? `${formatKg(today.kg)} kg` : 'Log today',
-      onClick: () => navigate('/weight'),
+      onClick: () => navigate('/body'),
     },
   ]
 
@@ -119,17 +120,19 @@ export function Home() {
         </section>
       )}
 
+      <TodayPanel />
+
       {weights && !today && (
         <section className="panel weight-glance logging" aria-label="Log today's weight">
           <div className="weight-glance-head">
             <h2>Today's weight</h2>
-            {weights.length > 0 && <Link to="/weight">See trend</Link>}
+            {weights.length > 0 && <Link to="/body">See trend</Link>}
           </div>
           <WeightLogger entries={weights} />
         </section>
       )}
       {weights && today && weights.length > 1 && (
-        <Link to="/weight" className="panel weight-glance">
+        <Link to="/body" className="panel weight-glance">
           <span className="weight-glance-label">Weight today</span>
           <span className="weight-glance-value">
             <span className="num">{formatKg(today.kg)}</span> kg

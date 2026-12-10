@@ -11,10 +11,9 @@ const icon = {
       <path d="M4 20V11M10 20V4M16 20v-6M22 20H2" />
     </svg>
   ),
-  weight: (
+  body: (
     <svg viewBox="0 0 24 24" aria-hidden="true">
-      <rect x="3" y="3" width="18" height="18" rx="5" />
-      <path d="M8 10a4 4 0 0 1 8 0M12 10l1.8-2.4" />
+      <path d="M2 12h4l2.5-6 4.5 12 3-8 1.5 2H22" />
     </svg>
   ),
   library: (
@@ -35,9 +34,9 @@ export function BottomNav() {
         {icon.summary}
         <span>Summary</span>
       </NavLink>
-      <NavLink to="/weight">
-        {icon.weight}
-        <span>Weight</span>
+      <NavLink to="/body">
+        {icon.body}
+        <span>Body</span>
       </NavLink>
       <NavLink to="/library">
         {icon.library}

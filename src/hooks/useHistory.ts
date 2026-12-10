@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
-import { db, type SetEntry, type WeightEntry, type Workout } from '../db'
+import { db, type CardioEntry, type MealEntry, type SetEntry, type WeightEntry, type Workout } from '../db'
 import { progress, type Progress } from '../lib/gamify'
 import { useExerciseMap } from './useData'
 
@@ -8,17 +8,21 @@ export interface History {
   workouts: Workout[]
   sets: SetEntry[]
   weights: WeightEntry[]
+  cardio: CardioEntry[]
+  meals: MealEntry[]
 }
 
 /** Everything you've logged, live. `undefined` while loading. */
 export function useHistory(): History | undefined {
   return useLiveQuery(async () => {
-    const [workouts, sets, weights] = await Promise.all([
+    const [workouts, sets, weights, cardio, meals] = await Promise.all([
       db.workouts.orderBy('startedAt').toArray(),
       db.sets.orderBy('at').toArray(),
       db.weights.orderBy('day').toArray(),
+      db.cardio.orderBy('at').toArray(),
+      db.meals.orderBy('at').toArray(),
     ])
-    return { workouts, sets, weights }
+    return { workouts, sets, weights, cardio, meals }
   }, [])
 }
 

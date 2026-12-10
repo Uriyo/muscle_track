@@ -31,7 +31,7 @@ Copy `.env.example` to `.env`:
 
 ## Supabase
 
-- **Schema**: `supabase/migrations/`. Tables `workouts`, `sets`, `custom_exercises`, `body_weights`, `routines`
+- **Schema**: `supabase/migrations/`. Tables `workouts`, `sets`, `custom_exercises`, `body_weights`, `routines`, `cardio_sessions`, `meals`
   (only the days you've edited) and `ai_calls`, each with row-level security so a user only ever sees their own rows.
   Anonymous access is refused. Deletes are soft (`deleted = true`) so other devices learn about them; `updated_at` is
   set by the server and is the pull cursor. Apply with `supabase link --project-ref <ref>` once, then
@@ -96,7 +96,7 @@ Copy `.env.example` to `.env`:
 - **Train what's pale**: tap a muscle on the Summary body map to see the exercises that train it, each with its form
   guide and an "Add to workout" button (starts a workout if none is running).
 - **App shortcuts**: long-press the installed app's icon for Start workout (resumes, or starts the next day in your
-  rotation), Log weight and Your week.
+  rotation), Log weight, Snap a meal and Your week.
 - **How to do it**: every built-in exercise has a dropdown with a looping figure showing good form (no videos: it's
   drawn in the app, works offline, and follows the theme). The working muscles are lit in violet, a caption says what
   each half of the rep should feel like, and three cues cover setup, the movement and the usual mistake. It opens by
@@ -123,7 +123,18 @@ Copy `.env.example` to `.env`:
   weigh-ins, quests, badges), levels, a weekly streak (3+ workouts a week), three weekly quests (train 3 times, hit
   all 11 muscles, and your least-trained part lately, e.g. "Rear delt: 4 sets"), and badges like Rear guard, Long
   head, Calf week and Ten tonnes.
-- **Weight**: one-tap logging, 7-day average, change and kg-per-week trend, a chart with a tap readout, history.
+- **Body** (tab): Weight, Food and Cardio.
+  - **Weight**: one-tap logging, 7-day average, change and kg-per-week trend, a chart with a tap readout, history.
+  - **Food (protein)**: a daily target from your body weight (1.8 g per kg by default, adjustable), quick +10/+20/+30 g
+    buttons, add by hand, and **Snap a meal**: the photo is shrunk on the phone (768 px JPEG) and sent through the
+    `coach` Edge Function to Gemini, which lists the foods with protein and calories. You check and adjust it (or add a
+    note like "two cups, extra chicken" and ask again) before it's saved. Only the numbers are kept; the photo isn't
+    stored anywhere. Needs sign-in; counts towards the coach's daily limit. Last 7 days chart against the target.
+  - **Cardio**: cardio (walk, run, cycle, row, elliptical, stairs, swim, hike, skipping, HIIT) and sports (badminton,
+    cricket, football, tennis, table tennis, basketball, volleyball, yoga, dance), with minutes and, where it makes
+    sense, distance and pace. Log it on its own or inside a workout ("Add cardio"); a workout with only cardio is kept.
+    Shows up in this week's total, an 8-week chart (also on Summary) and Monthly Wrapped ("Beyond the weights").
+  - **Home → Today**: protein so far with Snap a meal, and cardio this week.
 - **Library**: workouts, routines (your training days) and exercises (tap one for its form guide); create your own
   exercises with main and helper muscles.
 - **Account**: Google sign-in, sync status, dark or light theme.

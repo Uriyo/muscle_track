@@ -3,6 +3,8 @@ import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { BodyFigures } from '../components/BodyMap'
 import { useExerciseMap, useNow } from '../hooks/useData'
 import { useHistory } from '../hooks/useHistory'
+import { formatMinutes } from '../lib/cardio'
+import { getGramsPerKg } from '../lib/food'
 import { formatSetCount } from '../lib/format'
 import { formatLifted, shareWrapped, TONES } from '../lib/shareCard'
 import { monthFromKey, monthName, shiftMonth } from '../lib/time'
@@ -331,6 +333,52 @@ function buildSlides(w: MonthWrapped): Slide[] {
     })
   }
 
+  if (w.active || w.protein) {
+    const a = w.active
+    const p = w.protein
+    slides.push({
+      key: 'beyond',
+      tone: 'ember',
+      ring: 'bl',
+      label: 'Beyond the weights',
+      body: () => (
+        <>
+          <In i={0}>
+            <p className="w-kicker">Beyond the weights</p>
+          </In>
+          {a && (
+            <>
+              <In i={1}>
+                <p className="w-title">{formatMinutes(a.minutes)}</p>
+              </In>
+              <In i={2}>
+                <p className="w-line">
+                  of cardio and sport over {a.sessions} {a.sessions === 1 ? 'session' : 'sessions'}
+                  {a.top ? `, mostly ${a.top.toLowerCase()}` : ''}.
+                </p>
+              </In>
+              {a.km > 0 && (
+                <In i={3}>
+                  <p className="w-chip">{a.km} km covered</p>
+                </In>
+              )}
+            </>
+          )}
+          {p && (
+            <In i={4}>
+              <p className="w-sub">Protein</p>
+              <p className="w-line">
+                {p.daysLogged === 1
+                  ? `You logged food on one day: ${p.average} g of protein${p.daysOnTarget ? ', right on target' : ''}.`
+                  : `You hit your target on ${p.daysOnTarget} of the ${p.daysLogged} days you logged food, averaging ${p.average} g.`}
+              </p>
+            </In>
+          )}
+        </>
+      ),
+    })
+  }
+
   if (w.weight) {
     const wt = w.weight
     slides.push({
@@ -499,7 +547,7 @@ export function Wrapped() {
   const wasHeld = useRef(false)
 
   const data = useMemo(
-    () => (history && monthStart !== undefined ? monthWrapped({ ...history, exercises, monthStart, now }) : undefined),
+    () => (history && monthStart !== undefined ? monthWrapped({ ...history, exercises, monthStart, now, gramsPerKg: getGramsPerKg() }) : undefined),
     [history, exercises, monthStart, now],
   )
 

@@ -40,9 +40,10 @@ export async function startNextWorkout(): Promise<number> {
   return startWorkout(nextRoutineId(await lastFinishedRoutine()))
 }
 
-/** Finishes the workout. An empty workout is discarded instead. Returns false if discarded. */
+/** Finishes the workout. An empty one (no sets, no cardio) is discarded instead. Returns false if discarded. */
 export async function finishWorkout(workoutId: number): Promise<boolean> {
-  const count = await db.sets.where({ workoutId }).count()
+  const w = await db.workouts.get(workoutId)
+  const count = (await db.sets.where({ workoutId }).count()) + (w ? await db.cardio.where('workoutUid').equals(w.uid).count() : 0)
   if (count === 0) {
     await deleteWorkout(workoutId)
     return false
@@ -52,12 +53,16 @@ export async function finishWorkout(workoutId: number): Promise<boolean> {
   return true
 }
 
+/** Deletes a workout with its sets and the cardio done as part of it. */
 export async function deleteWorkout(workoutId: number): Promise<void> {
-  await db.transaction('rw', db.workouts, db.sets, db.deletions, async () => {
+  await db.transaction('rw', [db.workouts, db.sets, db.cardio, db.deletions], async () => {
     const w = await db.workouts.get(workoutId)
     const sets = await db.sets.where({ workoutId }).toArray()
     for (const s of sets) await recordDeletion('sets', s.uid)
     await db.sets.bulkDelete(sets.map((s) => s.id))
+    const cardio = w ? await db.cardio.where('workoutUid').equals(w.uid).toArray() : []
+    for (const c of cardio) await recordDeletion('cardio_sessions', c.uid)
+    await db.cardio.bulkDelete(cardio.map((c) => c.id))
     if (w) await recordDeletion('workouts', w.uid)
     await db.workouts.delete(workoutId)
   })

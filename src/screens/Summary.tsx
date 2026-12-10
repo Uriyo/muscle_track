@@ -11,6 +11,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useExerciseMap, useNow } from '../hooks/useData'
 import { useHistory, type History } from '../hooks/useHistory'
 import { useWeekVolume } from '../hooks/useWeek'
+import { weekCardio, useCardio } from '../lib/cardio'
 import { buildWeekSummary, getInsights, type Insights } from '../lib/coach'
 import { formatSet, formatSetCount } from '../lib/format'
 import { personalBests, progress } from '../lib/gamify'
@@ -281,15 +282,17 @@ function CoachCard({ history, exercises, weekStart, now }: Props) {
   )
 }
 
-type Metric = 'sets' | 'volume' | 'workouts'
+type Metric = 'sets' | 'volume' | 'workouts' | 'cardio'
 const METRICS: { id: Metric; name: string; unit: string }[] = [
   { id: 'sets', name: 'Sets', unit: 'working sets' },
   { id: 'volume', name: 'Volume', unit: 'kg lifted' },
   { id: 'workouts', name: 'Workouts', unit: 'workouts' },
+  { id: 'cardio', name: 'Cardio', unit: 'cardio minutes' },
 ]
 
 function WeeklyCharts({ history, exercises, weekStart }: Omit<Props, 'now'>) {
   const [metric, setMetric] = useState<Metric>('sets')
+  const cardio = useCardio()
   const weeks = useMemo(
     () => recentWeeks(weekStart, 8).map((start) => weekStats(start, history.sets, exercises)),
     [history, exercises, weekStart],
@@ -297,7 +300,14 @@ function WeeklyCharts({ history, exercises, weekStart }: Omit<Props, 'now'>) {
   const m = METRICS.find((x) => x.id === metric)!
   const data = weeks.map((w) => ({
     label: new Date(w.start).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }),
-    value: metric === 'sets' ? w.workingSets : metric === 'volume' ? w.volumeKg : w.workouts,
+    value:
+      metric === 'sets'
+        ? w.workingSets
+        : metric === 'volume'
+          ? w.volumeKg
+          : metric === 'cardio'
+            ? weekCardio(cardio ?? [], w.start).minutes
+            : w.workouts,
     current: w.start === weekStart,
   }))
 

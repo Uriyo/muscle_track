@@ -35,6 +35,13 @@ export default defineConfig({
             icons: [{ src: 'shortcuts/weight.png', sizes: '192x192', type: 'image/png' }],
           },
           {
+            name: 'Snap a meal',
+            short_name: 'Snap a meal',
+            description: 'Photograph a meal to log its protein',
+            url: './?go=meal',
+            icons: [{ src: 'shortcuts/meal.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
             name: 'Your week',
             short_name: 'Your week',
             url: './?go=week',

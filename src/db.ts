@@ -57,6 +57,56 @@ export interface WeightEntry {
   dirty: Dirty
 }
 
+export type CardioType =
+  | 'walk'
+  | 'run'
+  | 'cycle'
+  | 'row'
+  | 'elliptical'
+  | 'stairs'
+  | 'swim'
+  | 'hike'
+  | 'skipping'
+  | 'hiit'
+  | 'badminton'
+  | 'cricket'
+  | 'football'
+  | 'tennis'
+  | 'table-tennis'
+  | 'basketball'
+  | 'volleyball'
+  | 'yoga'
+  | 'dance'
+  | 'other'
+
+export interface CardioEntry {
+  id: number
+  uid: string
+  type: CardioType
+  /** When it started. */
+  at: number
+  minutes: number
+  distanceKm?: number
+  /** The workout it was part of (a treadmill finisher), by its shared id. */
+  workoutUid?: string
+  dirty: Dirty
+  mtime: number
+}
+
+export interface MealEntry {
+  id: number
+  uid: string
+  at: number
+  /** Local calendar day, YYYY-MM-DD. */
+  day: string
+  name: string
+  protein: number
+  calories?: number
+  source: 'photo' | 'quick' | 'manual'
+  dirty: Dirty
+  mtime: number
+}
+
 /** A training day you've changed. Days you haven't touched use the starter plan in code. */
 export interface StoredRoutine {
   id: RoutineId
@@ -68,7 +118,7 @@ export interface StoredRoutine {
 /** A local delete waiting to be uploaded (the cloud keeps a soft-deleted row). */
 export interface Deletion {
   id: number
-  table: 'workouts' | 'sets' | 'body_weights' | 'custom_exercises' | 'routines'
+  table: 'workouts' | 'sets' | 'body_weights' | 'custom_exercises' | 'routines' | 'cardio_sessions' | 'meals'
   key: string
 }
 
@@ -84,6 +134,8 @@ export const db = new Dexie('gym-log') as Dexie & {
   sets: EntityTable<SetEntry, 'id'>
   weights: EntityTable<WeightEntry, 'id'>
   routines: EntityTable<StoredRoutine, 'id'>
+  cardio: EntityTable<CardioEntry, 'id'>
+  meals: EntityTable<MealEntry, 'id'>
   deletions: EntityTable<Deletion, 'id'>
   meta: EntityTable<Meta, 'key'>
 }
@@ -127,6 +179,12 @@ db.version(3)
 // v4: training days you've edited.
 db.version(4).stores({
   routines: 'id, dirty',
+})
+
+// v5: cardio sessions and meals.
+db.version(5).stores({
+  cardio: '++id, &uid, at, workoutUid, dirty',
+  meals: '++id, &uid, at, day, dirty',
 })
 
 export async function getMeta(key: string): Promise<string | undefined> {
