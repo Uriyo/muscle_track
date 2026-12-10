@@ -4,7 +4,7 @@ import {
   buildReminders,
   dueKinds,
   localNow,
-  nextDayAfter,
+  nextDayFor,
   previousMonthKey,
   shiftDate,
   weekStartDate,
@@ -94,8 +94,26 @@ describe('reminder messages', () => {
 
   it('follows the same rotation and starter plan as the app', () => {
     expect(ROTATION.map((r) => [r.id, r.name, r.exercises])).toEqual(STARTER_ROUTINES.map((r) => [r.id, r.name, r.items.length]))
-    expect(nextDayAfter(undefined).id).toBe('push')
-    expect(nextDayAfter('legs').id).toBe('upper')
-    expect(nextDayAfter('upper').id).toBe('push')
+    expect(nextDayFor([], undefined)).toEqual({ name: 'Push', exercises: 6 })
+    expect(nextDayFor([], 'legs')).toEqual({ name: 'Upper', exercises: 7 })
+    expect(nextDayFor([], 'upper')).toEqual({ name: 'Push', exercises: 6 })
+    // A first-version row only changes that day's exercises.
+    expect(nextDayFor([{ id: 'pull', items: [1, 2] }], 'push')).toEqual({ name: 'Pull', exercises: 2 })
+  })
+
+  it('follows your own split', () => {
+    const plan = [
+      { id: 'upper-a', name: 'Upper A', position: 0, items: [1, 2, 3] },
+      { id: 'day-x1', name: 'Arms', position: 2, items: [] },
+      { id: 'lower-a', name: 'Lower A', position: 1, items: [1, 2] },
+    ]
+    expect(nextDayFor(plan, 'upper-a')).toEqual({ name: 'Lower A', exercises: 2 })
+    expect(nextDayFor(plan, 'day-x1')).toEqual({ name: 'Upper A', exercises: 3 })
+    // Last trained a day that's since been deleted: back to the first day.
+    expect(nextDayFor(plan, 'push')).toEqual({ name: 'Upper A', exercises: 3 })
+    const [upper] = buildReminders(['workout'], thu1805, facts({ nextDay: { name: 'Upper A', exercises: 3 } }))
+    expect(upper.title).toBe('Upper A is up next')
+    const [arms] = buildReminders(['workout'], thu1805, facts({ nextDay: { name: 'Arms', exercises: 0 } }))
+    expect(arms).toMatchObject({ title: 'Arms day is up next', body: 'Tap to start your workout.' })
   })
 })

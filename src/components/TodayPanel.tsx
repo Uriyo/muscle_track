@@ -8,7 +8,7 @@ import { startOfWeek } from '../lib/time'
 import { dayKey } from '../lib/weight'
 import { useWeights } from '../lib/weightLog'
 import { CardioSheet } from './CardioSheet'
-import { MealSnap, ProteinBar } from './Meals'
+import { AddFood, MealSnap, ProteinBar } from './Meals'
 
 /** Home: today's protein with Snap a meal, and this week's cardio and yoga. */
 export function TodayPanel() {
@@ -17,6 +17,7 @@ export function TodayPanel() {
   const weights = useWeights()
   const cardio = useCardio()
   const [logging, setLogging] = useState(false)
+  const [adding, setAdding] = useState(false)
   if (!meals || !weights || !cardio) return null
   const eaten = meals.reduce((n, m) => n + m.protein, 0)
   const target = proteinTarget(weights.at(-1)?.kg, getGramsPerKg())
@@ -33,6 +34,9 @@ export function TodayPanel() {
       <ProteinBar eaten={eaten} target={target} />
       <div className="today-actions">
         <MealSnap compact />
+        <button type="button" className="secondary-btn small" onClick={() => setAdding(true)}>
+          Add food
+        </button>
       </div>
       <div className="today-cardio">
         <p>
@@ -43,6 +47,7 @@ export function TodayPanel() {
         </button>
       </div>
       {logging && <CardioSheet onClose={() => setLogging(false)} />}
+      {adding && <AddFood onClose={() => setAdding(false)} />}
     </section>
   )
 }

@@ -1,11 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link, useLocation } from 'react-router'
-import { routineName } from '../data/routines'
+import { workoutTitle } from '../data/routines'
 import { db } from '../db'
 import { useActiveWorkout, useExerciseMap, useNow } from '../hooks/useData'
 import { useRestTimer } from '../hooks/useRestTimer'
 import { formatClock } from '../lib/time'
-import { Cover, coverFor } from './Cover'
+import { WorkoutCover } from './Cover'
 import { RestTimerBar } from './RestTimerBar'
 
 /**
@@ -26,14 +26,14 @@ export function MiniPlayer() {
 
   if (pathname === '/workout' || !active) return <RestTimerBar />
 
-  const title = routineName(active.routineId)
+  const title = workoutTitle(active)
   const sub = last ? `${exercises.get(last.exerciseId)?.name ?? 'Exercise'}, ${count ?? 0} sets` : 'No sets yet'
   const resting = rest.timer && rest.remaining > 0
   const progress = resting && rest.timer ? rest.remaining / rest.timer.total : 0
 
   return (
     <Link to="/workout" className="mini-player" aria-label={`Back to ${title}`}>
-      <Cover kind={coverFor(active.routineId)} />
+      <WorkoutCover workout={active} />
       <span className="mini-text">
         <span className="mini-title">{title}</span>
         <span className="mini-sub">{sub}</span>

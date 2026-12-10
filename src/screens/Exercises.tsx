@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
+import { ExerciseThumb } from '../components/FormDemo'
 import { Chevron, FormPanel } from '../components/FormGuide'
 import { hasDemo } from '../data/demos'
 import { MUSCLES, REGION_BY_ID, muscleOf } from '../data/muscles'
@@ -40,6 +41,7 @@ export function ExerciseList() {
                 const open = openId === e.id
                 const details = (
                   <>
+                    <ExerciseThumb exercise={e} />
                     <span className="exercise-row-name">{e.name}</span>
                     <span className="exercise-row-meta">
                       {e.primary.map((r) => REGION_BY_ID.get(r)?.name).join(', ')}

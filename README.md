@@ -75,12 +75,19 @@ Copy `.env.example` to `.env`:
 
 ## What's in the app
 
-- **Routines**: a four-day starter plan (Push, Pull, Legs, Upper) with sets × reps targets, e.g. bench press 4 × 6–8,
-  and "or" choices (pull-ups or lat pulldown, dips or close-grip bench) you can swap between during the workout.
-  Library → Routines lets you add, remove and reorder exercises and change sets and reps for each day; "Reset to the
-  starter plan" undoes your changes. Days rotate Push → Pull → Legs → Upper. During a workout each card shows its
-  target and counts sets against it (2/4), and the first time you do an exercise it starts at the top of the range.
-  The starter plan is `src/data/routines.ts`.
+- **Your split (Library → Plan)**: the days you train, in the order they rotate. It starts as a four-day plan (Push,
+  Pull, Legs, Upper) with sets × reps targets, e.g. bench press 4 × 6–8, and "or" choices (pull-ups or lat pulldown,
+  dips or close-grip bench) you can swap between during the workout. Make it your own:
+  - add a day (up to 10), name or rename it, move days earlier or later, delete days;
+  - in each day, add, remove and reorder exercises and set sets and reps; template days can "Put back the original
+    exercises";
+  - or start from a template: Push/Pull/Legs/Upper, Push/Pull/Legs, Upper/Lower, Full body (3 days), Bro split
+    (5 days) or from scratch (`src/data/plans.ts`).
+  Home's tiles, "Up next" and the workout reminder follow your plan: the day after the last one you finished. Each
+  workout keeps the name its day had, so history reads right after a rename. Every day gets its own cover colour and
+  shows its signature lift. During a workout each card shows its target and counts sets against it (2/4), and the
+  first time you do an exercise it starts at the top of the range. Nothing is stored until you change the plan; then
+  every day is stored with its name and position (`routines` table; `supabase/functions/_shared/plan.ts`).
 - **Home** (Spotify-style): quick-start tiles, an "Up next" routine with a round start button, today's weigh-in,
   level and weekly streak, weekly quests, the body glance, badges and recent workouts. A now-playing bar follows you
   around while a workout is in progress (current exercise and rest countdown).
@@ -97,6 +104,10 @@ Copy `.env.example` to `.env`:
   guide and an "Add to workout" button (starts a workout if none is running).
 - **App shortcuts**: long-press the installed app's icon for Start workout (resumes, or starts the next day in your
   rotation), Log weight, Snap a meal and Your week.
+- **Thumbnails**: every exercise shows a small picture of its own movement (its form-demo figure at a telling
+  moment, working muscles in violet) in the Library, the exercise picker, routines, workout cards and the body map's
+  exercise list. Training days' covers show their signature lift in white (Push: bench press, Pull: pull-up, Legs:
+  squat, Upper: incline press). Drawn by the app, so they work offline and follow the theme.
 - **How to do it**: every built-in exercise has a dropdown with a looping figure showing good form (no videos: it's
   drawn in the app, works offline, and follows the theme). The working muscles are lit in violet, a caption says what
   each half of the rep should feel like, and three cues cover setup, the movement and the usual mistake. It opens by
@@ -126,7 +137,9 @@ Copy `.env.example` to `.env`:
 - **Body** (tab): Weight, Food, Cardio and Yoga.
   - **Weight**: one-tap logging, 7-day average, change and kg-per-week trend, a chart with a tap readout, history.
   - **Food (protein)**: a daily target from your body weight (1.8 g per kg by default, adjustable), quick +10/+20/+30 g
-    buttons, add by hand, and **Snap a meal**: the photo is shrunk on the phone (768 px JPEG) and sent through the
+    buttons, **Add food** (common protein foods with typical amounts per serving, e.g. whey scoop 24 g, egg 6 g, paneer
+    100 g 18 g, soya chunks 50 g 26 g, dal, chana, curd; tap + for servings and it totals as you go; "Something else"
+    for anything typed in, remembered on the phone for next time: `src/data/foods.ts`), and **Snap a meal**: the photo is shrunk on the phone (768 px JPEG) and sent through the
     `coach` Edge Function to Gemini, which lists the foods with protein and calories. You check and adjust it (or add a
     note like "two cups, extra chicken" and ask again) before it's saved. Only the numbers are kept; the photo isn't
     stored anywhere. Needs sign-in; counts towards the coach's daily limit. Last 7 days chart against the target.
@@ -138,7 +151,7 @@ Copy `.env.example` to `.env`:
     stretching, mobility, pilates, breathwork), counted separately from cardio everywhere: its weekly total and chart,
     a Yoga option on Summary's chart, Home's Today panel and Wrapped. Stored with cardio (`cardio_sessions`).
   - **Home → Today**: protein so far with Snap a meal, and cardio and yoga this week.
-- **Library**: workouts, routines (your training days) and exercises (tap one for its form guide); create your own
+- **Library**: workouts, your plan (training days) and exercises (tap one for its form guide); create your own
   exercises with main and helper muscles.
 - **Account**: Google sign-in, sync status, dark or light theme.
 
@@ -152,7 +165,7 @@ sets a week, quads at 10) and is shaded in one violet ramp, light to dark.
 ## Layout
 
 ```
-src/data/        muscles, exercise library, routines, body-map shapes, form demos
+src/data/        muscles, exercise library, plan and templates, body-map shapes, form demos
 src/db.ts        IndexedDB schema (Dexie), with sync fields
 src/lib/         pure logic (suggest, volume, heat, weight, summary, gamify, voice, pose) and data actions, sync, coach
 src/hooks/       auth, rest timer, speech, toasts, live queries

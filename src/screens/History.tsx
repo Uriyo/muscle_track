@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link } from 'react-router'
-import { Cover, coverFor } from '../components/Cover'
-import { routineName } from '../data/routines'
+import { WorkoutCover } from '../components/Cover'
+import { workoutTitle } from '../data/routines'
 import { db } from '../db'
 import { formatDay, formatDuration } from '../lib/time'
 
@@ -25,9 +25,9 @@ export function WorkoutList() {
       {rows.map((w) => (
         <li key={w.id}>
           <Link to={w.endedAt ? `/history/${w.id}` : '/workout'} className="lib-row">
-            <Cover kind={coverFor(w.routineId)} />
+            <WorkoutCover workout={w} />
             <span className="lib-text">
-              <span className="lib-name">{routineName(w.routineId)}</span>
+              <span className="lib-name">{workoutTitle(w)}</span>
               <span className="lib-meta">
                 {formatDay(w.startedAt)}, {w.endedAt ? formatDuration(w.endedAt - w.startedAt) : 'in progress'}, {w.setCount} sets
               </span>

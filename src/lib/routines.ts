@@ -1,46 +1,95 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { STARTER_BY_ID, STARTER_ROUTINES, type Routine, type RoutineId, type RoutineItem } from '../data/routines'
-import { db } from '../db'
+import { resolvePlan } from '../../supabase/functions/_shared/plan.ts'
+import type { PlanTemplate } from '../data/plans'
+import { DAY_NAME_MAX, MAX_DAYS, STARTER_ROUTINES, newDayId, type Routine, type RoutineId, type RoutineItem } from '../data/routines'
+import { db, type StoredRoutine } from '../db'
 import { recordDeletion, requestSync } from './sync'
 
-export type MyRoutine = Routine & { edited: boolean }
+export type MyRoutine = Routine & { stored: boolean }
 
-/** Your version of a day: the one you edited, otherwise the starter plan. */
-export async function getRoutine(id: RoutineId): Promise<MyRoutine> {
-  const starter = STARTER_BY_ID.get(id)!
-  const stored = await db.routines.get(id)
-  return stored ? { ...starter, items: stored.items, edited: true } : { ...starter, edited: false }
+const planOf = (rows: StoredRoutine[]): MyRoutine[] => resolvePlan<RoutineItem>(rows, STARTER_ROUTINES)
+
+/** Your split: the days in rotation order. */
+export async function getPlan(): Promise<MyRoutine[]> {
+  return planOf(await db.routines.toArray())
+}
+
+export async function getRoutine(id: RoutineId): Promise<MyRoutine | undefined> {
+  return (await getPlan()).find((d) => d.id === id)
 }
 
 /** All days, in rotation order. */
 export function useRoutines(): MyRoutine[] | undefined {
-  return useLiveQuery(async () => {
-    const stored = new Map((await db.routines.toArray()).map((r) => [r.id, r]))
-    return STARTER_ROUTINES.map((r) => {
-      const s = stored.get(r.id)
-      return s ? { ...r, items: s.items, edited: true } : { ...r, edited: false }
-    })
-  }, [])
+  return useLiveQuery(getPlan, [])
 }
 
-export async function saveRoutine(id: RoutineId, items: RoutineItem[]): Promise<void> {
+const same = (a: StoredRoutine | undefined, d: Routine, position: number) =>
+  !!a && a.name === d.name && a.position === position && JSON.stringify(a.items) === JSON.stringify(d.items)
+
+/**
+ * Changes your plan. `change` gets the current days (read inside the transaction, so quick taps never undo each
+ * other) and returns the new ones. Every day is stored with its name and place; days left out are deleted.
+ */
+export async function updatePlan(change: (days: Routine[]) => Routine[]): Promise<void> {
   await db.transaction('rw', db.routines, db.deletions, async () => {
-    // A reset still waiting to upload would otherwise soft-delete this save in the cloud.
-    await db.deletions.filter((d) => d.table === 'routines' && d.key === id).delete()
-    await db.routines.put({ id, items, dirty: 1, mtime: Date.now() })
+    const rows = await db.routines.toArray()
+    const next = change(planOf(rows).map(({ id, name, items }) => ({ id, name, items })))
+    if (next.length === 0) throw new Error('A plan needs at least one day.')
+    const byId = new Map(rows.map((r) => [r.id, r]))
+    const keep = new Set(next.map((d) => d.id))
+    for (const r of rows) {
+      if (keep.has(r.id)) continue
+      await recordDeletion('routines', r.id)
+      await db.routines.delete(r.id)
+    }
+    // A delete still waiting to upload would otherwise remove a day you've just brought back.
+    await db.deletions.filter((d) => d.table === 'routines' && keep.has(d.key)).delete()
+    const now = Date.now()
+    const changed = next.filter((d, i) => !same(byId.get(d.id), d, i)).map((d) => ({ ...d, position: next.indexOf(d), dirty: 1 as const, mtime: now }))
+    if (changed.length) await db.routines.bulkPut(changed)
   })
   requestSync()
 }
 
-/** Back to the starter plan. */
-export async function resetRoutine(id: RoutineId): Promise<void> {
-  await db.transaction('rw', db.routines, db.deletions, async () => {
-    if (!(await db.routines.get(id))) return
-    await recordDeletion('routines', id)
-    await db.routines.delete(id)
-  })
-  requestSync()
+export const saveRoutine = (id: RoutineId, items: RoutineItem[]) => updatePlan((days) => days.map((d) => (d.id === id ? { ...d, items } : d)))
+
+export function cleanDayName(name: string): string {
+  return name.replace(/\s+/g, ' ').trim().slice(0, DAY_NAME_MAX)
 }
+
+export const renameDay = (id: RoutineId, name: string) => {
+  const clean = cleanDayName(name)
+  if (!clean) return Promise.resolve()
+  return updatePlan((days) => days.map((d) => (d.id === id ? { ...d, name: clean } : d)))
+}
+
+export const moveDay = (id: RoutineId, by: -1 | 1) =>
+  updatePlan((days) => {
+    const i = days.findIndex((d) => d.id === id)
+    const j = i + by
+    if (i < 0 || j < 0 || j >= days.length) return days
+    const next = [...days]
+    ;[next[i], next[j]] = [next[j], next[i]]
+    return next
+  })
+
+/** Adds an empty day at the end of your plan and returns its id. */
+export async function addDay(): Promise<RoutineId> {
+  const id = newDayId()
+  await updatePlan((days) => {
+    if (days.length >= MAX_DAYS) throw new Error(`A plan can have up to ${MAX_DAYS} days.`)
+    const taken = new Set(days.map((d) => d.name.toLowerCase()))
+    let n = days.length + 1
+    while (taken.has(`day ${n}`)) n++
+    return [...days, { id, name: `Day ${n}`, items: [] }]
+  })
+  return id
+}
+
+export const deleteDay = (id: RoutineId) => updatePlan((days) => days.filter((d) => d.id !== id))
+
+/** Replaces your days with a template's. Your workout history stays as it is. */
+export const applyTemplate = (t: PlanTemplate) => updatePlan(() => t.days.map((d) => ({ id: d.id, name: d.name, items: d.items.map((i) => ({ ...i })) })))
 
 /** The routine target for an exercise in a workout (also when you swapped to the "or" choice). */
 export function targetFor(items: RoutineItem[] | undefined, exerciseId: string): RoutineItem | undefined {

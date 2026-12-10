@@ -6,7 +6,7 @@ import { CardioSheet } from '../components/CardioSheet'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { WorkoutCardio } from '../components/WorkoutCardio'
 import { VoiceButton } from '../components/Voice'
-import { routineName } from '../data/routines'
+import { dayLabel, workoutTitle } from '../data/routines'
 import { db, type SetEntry } from '../db'
 import { targetFor, useRoutines } from '../lib/routines'
 import { useActiveWorkout, useExerciseMap, useNow } from '../hooks/useData'
@@ -62,7 +62,7 @@ export function Workout() {
     ids.find((id) => !byExercise.has(id)) ??
     ids[0]
 
-  const title = routineName(workout.routineId)
+  const title = workoutTitle(workout)
   const plan = routines.find((r) => r.id === workout.routineId)
   const workingSets = sets.filter((s) => !s.warmup).length
 
@@ -150,7 +150,7 @@ export function Workout() {
         </div>
         {plan && (
           <Link to={`/routines/${plan.id}`} className="text-btn edit-plan">
-            Edit your {plan.name} day
+            Edit {dayLabel(plan.name)}
           </Link>
         )}
         <button type="button" className="text-btn danger" onClick={() => void discard()}>

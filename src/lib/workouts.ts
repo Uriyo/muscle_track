@@ -1,7 +1,8 @@
 import Dexie from 'dexie'
 import { db, newUid, type SetEntry, type Workout } from '../db'
-import { nextRoutineId, type RoutineId } from '../data/routines'
-import { getRoutine } from './routines'
+import { dayAfter } from '../../supabase/functions/_shared/plan.ts'
+import type { RoutineId } from '../data/routines'
+import { getPlan, getRoutine } from './routines'
 import type { SetValues } from './suggest'
 import { recordDeletion, requestSync } from './sync'
 
@@ -21,14 +22,21 @@ export async function lastFinishedRoutine(): Promise<RoutineId | undefined> {
   return w?.routineId
 }
 
-/** Starts a workout with your current plan for that day (Library → Routines). */
+/** Starts a workout with your current plan for that day (Library → Plan). */
 export async function startWorkout(routineId?: RoutineId): Promise<number> {
   const active = await getActiveWorkout()
   if (active) return active.id
 
-  const exerciseIds = routineId ? (await getRoutine(routineId)).items.map((i) => i.exerciseId) : []
+  const day = routineId ? await getRoutine(routineId) : undefined
+  const exerciseIds = day ? day.items.map((i) => i.exerciseId) : []
 
-  const id = await db.workouts.add({ uid: newUid(), startedAt: Date.now(), routineId, exerciseIds, ...changed() })
+  const id = await db.workouts.add({
+    uid: newUid(),
+    startedAt: Date.now(),
+    ...(day ? { routineId: day.id, routineName: day.name } : {}),
+    exerciseIds,
+    ...changed(),
+  })
   requestSync()
   return id
 }
@@ -37,7 +45,7 @@ export async function startWorkout(routineId?: RoutineId): Promise<number> {
 export async function startNextWorkout(): Promise<number> {
   const active = await getActiveWorkout()
   if (active) return active.id
-  return startWorkout(nextRoutineId(await lastFinishedRoutine()))
+  return startWorkout(dayAfter(await getPlan(), await lastFinishedRoutine())?.id)
 }
 
 /** Finishes the workout. An empty one (no sets, no cardio) is discarded instead. Returns false if discarded. */

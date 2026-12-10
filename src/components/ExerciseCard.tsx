@@ -13,6 +13,7 @@ import { formatSet } from '../lib/format'
 import { firstTimeDefaults, suggestNextSet, type SetValues } from '../lib/suggest'
 import { formatDay } from '../lib/time'
 import { logSet, previousSessionSets, removeExerciseFromWorkout } from '../lib/workouts'
+import { ExerciseThumb } from './FormDemo'
 import { FormGuide } from './FormGuide'
 import { SetEditor } from './SetEditor'
 import { SetList } from './SetList'
@@ -71,6 +72,7 @@ export function ExerciseCard({ workoutId, exercise, sets, expanded, onExpand, ta
   if (!expanded) {
     return (
       <button type="button" className="ex-card collapsed" onClick={onExpand}>
+        <ExerciseThumb exercise={exercise} size={42} />
         <span className="ex-card-title">{exercise.name}</span>
         <span className="ex-card-summary">
           {workingCount > 0

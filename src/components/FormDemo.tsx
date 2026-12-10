@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
-import type { Anchor, Demo, Point, Prop } from '../data/demos'
+import { DEMOS, type Anchor, type Demo, type Point, type Prop } from '../data/demos'
 import type { RegionId } from '../data/muscles'
 import { blend, BODY, DEFAULT_TEMPO, phaseAt, solve, type Figure, type Limb, type Vec } from '../lib/pose'
 
@@ -58,6 +58,8 @@ function anchor(fig: Figure, ref: Anchor): Vec {
       return fig.hip
     case 'kneeN':
       return fig.legs[0].mid
+    case 'kneeF':
+      return fig.legs[1].mid
     case 'ankleN':
       return fig.legs[0].end
     case 'head':
@@ -244,8 +246,8 @@ function PropMark({ prop, fig, t }: { prop: Prop; fig: Figure; t: number }) {
   }
 }
 
-/** Draws one frame of a demo. `t` is how far between the two poses (0–1). */
-export function FormFigure({ demo, regions, t }: { demo: Demo; regions: readonly RegionId[]; t: number }) {
+/** Draws one frame of a demo. `t` is how far between the two poses (0–1). `minimal`: no floor or guide lines (thumbnails). */
+export function FormFigure({ demo, regions, t, minimal = false }: { demo: Demo; regions: readonly RegionId[]; t: number; minimal?: boolean }) {
   const fig = useMemo(() => solve(blend(demo.keys[0], demo.keys[1], t), demo.view, demo.bends), [demo, t])
   const parts = useMemo(() => new Set(regions.map(partOf)), [regions])
   const props = demo.props ?? []
@@ -260,7 +262,7 @@ export function FormFigure({ demo, regions, t }: { demo: Demo; regions: readonly
 
   return (
     <>
-      {demo.floor !== false && <line x1={0} y1={190} x2={200} y2={190} className="fd-floor" />}
+      {demo.floor !== false && !minimal && <line x1={0} y1={190} x2={200} y2={190} className="fd-floor" />}
       {draw(back)}
       {fig.view === 'side' ? (
         <>
@@ -293,7 +295,7 @@ export function FormFigure({ demo, regions, t }: { demo: Demo; regions: readonly
         </>
       )}
       {draw(front)}
-      {draw(guides)}
+      {!minimal && draw(guides)}
     </>
   )
 }
@@ -338,6 +340,56 @@ function frameFor(demo: Demo): string {
   if (demo.floor !== false) y1 = Math.max(y1, 191)
   const pad = 8
   return `${x0 - pad} ${y0 - pad} ${x1 - x0 + 2 * pad} ${y1 - y0 + 2 * pad}`
+}
+
+/** The same frame made square (for thumbnails and covers), centred on the movement. */
+function squareFrame(frame: string, pad = 4): string {
+  const [x, y, w, h] = frame.split(' ').map(Number)
+  const side = Math.max(w, h) + pad * 2
+  return `${x - (side - w) / 2} ${y - (side - h) / 2} ${side} ${side}`
+}
+
+const frames = new Map<Demo, string>()
+const squareFrameFor = (demo: Demo) => {
+  if (!frames.has(demo)) frames.set(demo, squareFrame(frameFor(demo)))
+  return frames.get(demo)!
+}
+
+/** Which moment of the movement says the most in a tiny picture (default: the end position). */
+const THUMB_T: Record<string, number> = { deadlift: 0, 'back-extension': 0.15, 'bench-press': 0.35, 'close-grip-bench': 0.35, 'incline-bench-press': 0.35 }
+
+/** A small picture of an exercise: its form figure at a telling moment, working muscles lit. */
+export function ExerciseThumb({ exercise, size = 44 }: { exercise: { id: string; primary: readonly RegionId[] }; size?: number }) {
+  const demo = DEMOS[exercise.id]
+  const style = { width: size, height: size }
+  if (!demo) {
+    // Your own exercises: a dumbbell.
+    return (
+      <span className="ex-thumb custom" style={style} aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 10v4M6 8v8M18 8v8M21 10v4M6 12h12" />
+        </svg>
+      </span>
+    )
+  }
+  return (
+    <span className="ex-thumb" style={style} aria-hidden="true">
+      <svg viewBox={squareFrameFor(demo)}>
+        <FormFigure demo={demo} regions={exercise.primary} t={THUMB_T[exercise.id] ?? 1} minimal />
+      </svg>
+    </span>
+  )
+}
+
+/** A white figure for cover art (training days). */
+export function CoverFigure({ demoId, t = 1 }: { demoId: string; t?: number }) {
+  const demo = DEMOS[demoId]
+  if (!demo) return null
+  return (
+    <svg viewBox={squareFrameFor(demo)} className="cover-figure" aria-hidden="true">
+      <FormFigure demo={demo} regions={[]} t={t} minimal />
+    </svg>
+  )
 }
 
 function useReducedMotion() {

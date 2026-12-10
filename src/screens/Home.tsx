@@ -3,13 +3,14 @@ import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { AccountButton } from '../components/AccountButton'
 import { BodyFigures } from '../components/BodyMap'
-import { Cover, coverFor, type CoverKind } from '../components/Cover'
+import { Cover, DayCover, WorkoutCover } from '../components/Cover'
 import { VoiceButton } from '../components/Voice'
 import { WeightLogger } from '../components/WeightLogger'
 import { TodayPanel } from '../components/TodayPanel'
 import { WrappedBanner } from '../components/WrappedEntry'
 import { MUSCLES, volumeStatus } from '../data/muscles'
-import { nextRoutineId, routineName, type RoutineId } from '../data/routines'
+import { dayAfter } from '../../supabase/functions/_shared/plan.ts'
+import { dayLabel, workoutTitle, type RoutineId } from '../data/routines'
 import { db } from '../db'
 import { useActiveWorkout, useNow } from '../hooks/useData'
 import { useProgress } from '../hooks/useHistory'
@@ -53,16 +54,22 @@ export function Home() {
 
   if (active === undefined || lastRoutine === undefined || !routines) return null
 
-  const next = nextRoutineId(lastRoutine ?? undefined)
-  const nextRoutine = routines.find((r) => r.id === next)!
+  const nextRoutine = dayAfter(routines, lastRoutine)!
+  const next = nextRoutine.id
   const untrained = MUSCLES.filter((m) => week.muscles[m.id] === 0)
   const today = weights?.find((w) => w.day === dayKey(now))
 
-  const tiles: { kind: CoverKind; title: string; onClick: () => void; sub?: string }[] = [
-    ...routines.map((r) => ({ kind: r.id as CoverKind, title: r.name, onClick: () => void begin(r.id) })),
-    { kind: 'empty', title: 'Free workout', onClick: () => void begin() },
+  const tiles: { key: string; cover: ReactNode; title: string; onClick: () => void; sub?: string }[] = [
+    ...routines.map((r) => ({
+      key: r.id,
+      cover: <DayCover id={r.id} name={r.name} exerciseIds={r.items.map((i) => i.exerciseId)} />,
+      title: r.name,
+      onClick: () => void begin(r.id),
+    })),
+    { key: 'free', cover: <Cover kind="empty" />, title: 'Free workout', onClick: () => void begin() },
     {
-      kind: 'weight',
+      key: 'weight',
+      cover: <Cover kind="weight" />,
       title: 'Weight',
       sub: today ? `${formatKg(today.kg)} kg` : 'Log today',
       onClick: () => navigate('/body'),
@@ -82,8 +89,8 @@ export function Home() {
 
       <div className="quick-grid">
         {tiles.map((t) => (
-          <button key={t.title} type="button" className="quick-tile" onClick={t.onClick}>
-            <Cover kind={t.kind} />
+          <button key={t.key} type="button" className="quick-tile" onClick={t.onClick}>
+            {t.cover}
             <span className="quick-title">{t.title}</span>
             {t.sub && <span className="quick-sub num">{t.sub}</span>}
           </button>
@@ -94,9 +101,9 @@ export function Home() {
 
       {active ? (
         <Link to="/workout" className="up-next live">
-          <Cover kind={coverFor(active.routineId)} size="md" />
+          <WorkoutCover workout={active} size="md" />
           <span className="up-next-text">
-            <span className="up-next-title">{routineName(active.routineId)}</span>
+            <span className="up-next-title">{workoutTitle(active)}</span>
             <span className="up-next-meta">
               Training now, {formatDuration(now - active.startedAt)}, {activeSetCount ?? 0} sets
             </span>
@@ -107,11 +114,12 @@ export function Home() {
         </Link>
       ) : (
         <section className="up-next" aria-label="Up next">
-          <Cover kind={next} size="md" />
+          <DayCover id={next} name={nextRoutine.name} exerciseIds={nextRoutine.items.map((i) => i.exerciseId)} size="md" />
           <Link to={`/routines/${next}`} className="up-next-text">
-            <span className="up-next-title">{nextRoutine.name} day</span>
+            <span className="up-next-title">{dayLabel(nextRoutine.name)}</span>
             <span className="up-next-meta">
-              {lastRoutine ? 'Next in your rotation' : 'Your first workout'}: {nextRoutine.items.length} exercises
+              {lastRoutine ? 'Next in your rotation' : 'Your first workout'}:{' '}
+              {nextRoutine.items.length ? `${nextRoutine.items.length} ${nextRoutine.items.length === 1 ? 'exercise' : 'exercises'}` : 'no exercises yet, tap to plan it'}
             </span>
           </Link>
           <button type="button" className="play-btn" aria-label={`Start ${nextRoutine.name.toLowerCase()}`} onClick={() => void begin(next)}>
@@ -263,8 +271,8 @@ function RecentWorkouts() {
     <Shelf title="Recent workouts">
       {recent.map((w) => (
         <Link key={w.id} to={`/history/${w.id}`} className="recent-card">
-          <Cover kind={coverFor(w.routineId)} size="md" />
-          <span className="recent-name">{routineName(w.routineId)}</span>
+          <WorkoutCover workout={w} size="md" />
+          <span className="recent-name">{workoutTitle(w)}</span>
           <span className="recent-meta">
             {formatDay(w.startedAt)}, {w.sets} sets
           </span>

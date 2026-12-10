@@ -25,6 +25,8 @@ export interface Workout {
   startedAt: number
   endedAt?: number
   routineId?: RoutineId
+  /** The day's name when the workout started, so history keeps it after you rename or delete the day. */
+  routineName?: string
   /** Exercises on the workout screen, in order (including ones with no sets yet). */
   exerciseIds: string[]
   dirty: Dirty
@@ -117,9 +119,14 @@ export interface MealEntry {
   mtime: number
 }
 
-/** A training day you've changed. Days you haven't touched use the starter plan in code. */
+/**
+ * A day of your plan. Nothing is stored until you change your plan; from then on every day is stored with its
+ * name and position (supabase/functions/_shared/plan.ts). Rows from the first version have no name.
+ */
 export interface StoredRoutine {
   id: RoutineId
+  name?: string
+  position?: number
   items: RoutineItem[]
   dirty: Dirty
   mtime: number

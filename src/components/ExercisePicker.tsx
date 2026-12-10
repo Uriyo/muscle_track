@@ -5,6 +5,7 @@ import type { Exercise } from '../data/exercises'
 import { MUSCLES, MUSCLE_BY_ID, REGION_BY_ID, muscleOf } from '../data/muscles'
 import { useExerciseMap } from '../hooks/useData'
 import { recentExerciseIds } from '../lib/workouts'
+import { ExerciseThumb } from './FormDemo'
 
 interface Props {
   excludeIds: string[]
@@ -85,8 +86,11 @@ export function ExercisePicker({ excludeIds, onPick, onClose }: Props) {
 function PickRow({ ex, onPick }: { ex: Exercise; onPick: (id: string) => void }) {
   return (
     <button type="button" className="pick-row" onClick={() => onPick(ex.id)}>
-      <span className="pick-row-name">{ex.name}</span>
-      <span className="pick-row-meta">{ex.primary.map((r) => REGION_BY_ID.get(r)?.name).join(', ')}</span>
+      <ExerciseThumb exercise={ex} />
+      <span className="pick-row-text">
+        <span className="pick-row-name">{ex.name}</span>
+        <span className="pick-row-meta">{ex.primary.map((r) => REGION_BY_ID.get(r)?.name).join(', ')}</span>
+      </span>
     </button>
   )
 }

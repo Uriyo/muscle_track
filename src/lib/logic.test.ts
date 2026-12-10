@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BUILTIN_EXERCISES } from '../data/exercises'
-import { cleanItems, formatTarget, nextRoutineId } from '../data/routines'
+import { dayAfter, resolvePlan } from '../../supabase/functions/_shared/plan.ts'
+import { cleanItems, dayLabel, formatTarget, STARTER_ROUTINES } from '../data/routines'
 import { suggestNextSet, type SetValues } from './suggest'
 import { shiftWeek, startOfWeek } from './time'
 import { setsPerMuscle, setsPerRegion } from './volume'
@@ -116,12 +117,74 @@ describe('exercise library', () => {
 })
 
 describe('routines', () => {
-  it('rotates push → pull → legs → upper → push', () => {
-    expect(nextRoutineId(undefined)).toBe('push')
-    expect(nextRoutineId('push')).toBe('pull')
-    expect(nextRoutineId('pull')).toBe('legs')
-    expect(nextRoutineId('legs')).toBe('upper')
-    expect(nextRoutineId('upper')).toBe('push')
+  it('rotates through your days in order', () => {
+    const next = (last?: string) => dayAfter(STARTER_ROUTINES, last)?.id
+    expect(next(undefined)).toBe('push')
+    expect(next('push')).toBe('pull')
+    expect(next('pull')).toBe('legs')
+    expect(next('legs')).toBe('upper')
+    expect(next('upper')).toBe('push')
+    // A day that's no longer in the plan starts you at the top.
+    expect(next('chest')).toBe('push')
+    expect(dayAfter([], 'push')).toBeUndefined()
+  })
+
+  it('works out the plan from stored days', () => {
+    const starter = [
+      { id: 'a', name: 'A', items: [1, 2] },
+      { id: 'b', name: 'B', items: [3] },
+    ]
+    // Nothing stored: the starter plan.
+    expect(resolvePlan([], starter)).toEqual([
+      { id: 'a', name: 'A', items: [1, 2], stored: false },
+      { id: 'b', name: 'B', items: [3], stored: false },
+    ])
+    // First-version rows (no name) only change a starter day's items.
+    expect(resolvePlan([{ id: 'b', items: [9] }], starter).map((d) => [d.id, d.items])).toEqual([
+      ['a', [1, 2]],
+      ['b', [9]],
+    ])
+    // Named rows are the plan, in their order.
+    expect(
+      resolvePlan(
+        [
+          { id: 'x', name: 'Arms', position: 1, items: [] },
+          { id: 'b', name: 'Back', position: 0, items: [3] },
+        ],
+        starter,
+      ).map((d) => d.name),
+    ).toEqual(['Back', 'Arms'])
+  })
+
+  it('labels days', () => {
+    expect(dayLabel('Push')).toBe('Push day')
+    expect(dayLabel('Upper A')).toBe('Upper A')
+    expect(dayLabel('Leg day')).toBe('Leg day')
+    expect(dayLabel('Day 3')).toBe('Day 3')
+  })
+
+  it('templates only use real exercises, with unique day ids and sensible targets', async () => {
+    const { PLAN_TEMPLATES } = await import('../data/plans')
+    for (const t of PLAN_TEMPLATES) {
+      expect(new Set(t.days.map((d) => d.id)).size, t.id).toBe(t.days.length)
+      for (const d of t.days) {
+        expect(d.id, t.id).toMatch(/^[a-z0-9-]{1,40}$/)
+        expect(d.name.length).toBeLessThanOrEqual(30)
+        for (const i of d.items) {
+          expect(exercises.has(i.exerciseId), `${t.id}/${d.id}: ${i.exerciseId}`).toBe(true)
+          if (i.alt) expect(exercises.has(i.alt), `${t.id}/${d.id}: ${i.alt}`).toBe(true)
+          expect(i.sets).toBeGreaterThan(0)
+          expect(i.reps[0]).toBeLessThanOrEqual(i.reps[1])
+        }
+      }
+    }
+    // The same day id means the same day in every template that has it.
+    const seen = new Map<string, string>()
+    for (const d of PLAN_TEMPLATES.flatMap((t) => t.days)) {
+      const key = JSON.stringify(d)
+      expect(seen.get(d.id) ?? key, d.id).toBe(key)
+      seen.set(d.id, key)
+    }
   })
 
   it('has the four-day starter plan from the brief', async () => {

@@ -587,8 +587,8 @@ a {
 
 .ex-card.collapsed {
   display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas: 'title count' 'summary count';
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: 'thumb title count' 'thumb summary count';
   align-items: center;
   column-gap: 12px;
   width: 100%;
@@ -1321,10 +1321,10 @@ a {
 .exercise-row-main {
   grid-area: main;
   display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-areas: 'name chevron' 'meta chevron';
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: 'thumb name chevron' 'thumb meta chevron';
   align-items: center;
-  column-gap: 8px;
+  column-gap: 12px;
   width: 100%;
   min-height: 52px;
   padding: 10px 0;
@@ -1388,8 +1388,8 @@ a {
 
 .pick-row {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  gap: 12px;
   width: 100%;
   padding: 12px 0;
   border: 0;
@@ -3296,7 +3296,7 @@ a {
 
 .routine-item-main {
   display: grid;
-  grid-template-columns: 28px 1fr auto;
+  grid-template-columns: 20px 40px 1fr auto;
   align-items: center;
   gap: 10px;
   width: 100%;
@@ -4296,6 +4296,7 @@ a {
 
 .today-actions {
   display: flex;
+  gap: 8px;
 }
 
 .today-cardio {
@@ -4480,4 +4481,391 @@ a {
   .protein-track i {
     transition: none;
   }
+}
+
+/* ---------- Thumbnails: each exercise's own movement, and each day's lift on its cover ---------- */
+
+.ex-thumb {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 10px;
+  background: radial-gradient(120% 90% at 50% 0%, var(--stage-glow), transparent 70%), var(--surface-2);
+  overflow: hidden;
+}
+
+.ex-thumb svg {
+  width: 100%;
+  height: 100%;
+}
+
+.ex-thumb.custom svg {
+  width: 55%;
+  height: 55%;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.exercise-row-main .ex-thumb,
+.ex-card.collapsed .ex-thumb {
+  grid-area: thumb;
+}
+
+.pick-row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+}
+
+/* On a cover, the figure is a white silhouette over the day's gradient. */
+.cover-figure {
+  position: absolute;
+  inset: 6% 4% 14% 18%;
+  width: 78%;
+  height: 80%;
+}
+
+.cover-sm .cover-figure {
+  inset: 8%;
+  width: 84%;
+  height: 84%;
+}
+
+.cover .fd-limb,
+.cover .fd-limb.far {
+  stroke: rgba(255, 255, 255, 0.95);
+}
+
+.cover .fd-limb.far {
+  stroke: rgba(255, 255, 255, 0.5);
+}
+
+.cover .fd-torso,
+.cover .fd-head {
+  fill: rgba(255, 255, 255, 0.95);
+  stroke: rgba(255, 255, 255, 0.95);
+}
+
+.cover .fd-halo {
+  stroke: rgba(0, 0, 0, 0.16);
+}
+
+.cover .fd-rod,
+.cover .fd-bell,
+.cover .fd-cable {
+  stroke: rgba(255, 255, 255, 0.55);
+}
+
+.cover .fd-plate {
+  fill: rgba(255, 255, 255, 0.18);
+  stroke: rgba(255, 255, 255, 0.75);
+}
+
+.cover .fd-hub {
+  fill: rgba(255, 255, 255, 0.75);
+}
+
+.cover .fd-wheel {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.55);
+}
+
+.cover .fd-scenery {
+  fill: rgba(255, 255, 255, 0.2);
+  stroke: rgba(255, 255, 255, 0.2);
+}
+
+.cover-glyph {
+  position: absolute;
+  inset: 14%;
+  width: 72%;
+  height: 72%;
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.9);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cover-word {
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+}
+
+.train-row-head {
+  gap: 10px;
+}
+
+.train-row-head .train-row-name {
+  flex: 1;
+}
+
+/* Add food */
+.food-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.food-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 58px;
+  border-top: 1px solid var(--line);
+}
+
+.food-row:first-child {
+  border-top: 0;
+}
+
+.food-row-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.food-row-name {
+  font-weight: 500;
+}
+
+.food-row-meta {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.counter {
+  flex: none;
+  display: grid;
+  grid-template-columns: 38px 34px 38px;
+  align-items: center;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.counter.on {
+  background: color-mix(in srgb, var(--yellow) 22%, var(--surface-2));
+}
+
+.counter button {
+  height: 100%;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 1.3rem;
+}
+
+.counter button:disabled {
+  opacity: 0.3;
+}
+
+.counter .num {
+  text-align: center;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.counter:not(.on) .num {
+  color: var(--muted);
+}
+
+.food-other-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+}
+
+.food-other {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-size: 0.95rem;
+}
+
+.check-row input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--yellow);
+}
+
+.food-footer {
+  position: sticky;
+  bottom: calc(-20px - var(--safe-b));
+  margin: 0 -16px calc(-20px - var(--safe-b));
+  padding: 12px 16px calc(16px + var(--safe-b));
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.food-summary {
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.food-other-toggle .form-chevron,
+.today-cardio .secondary-btn {
+  flex: none;
+}
+
+.today-cardio .secondary-btn {
+  white-space: nowrap;
+}
+
+/* ---------- Plan: your split ---------- */
+
+.plan-days {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.plan-day {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.plan-day-link {
+  flex: 1;
+  min-width: 0;
+}
+
+.plan-day-link .lib-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plan-day-move {
+  flex: none;
+  display: flex;
+}
+
+.plan-day-move .icon-btn:disabled {
+  opacity: 0.25;
+}
+
+.plan-arrow {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: middle;
+}
+
+.plan-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 14px 0 8px;
+}
+
+.template-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.template-row {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+
+.template-covers {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.template-covers .cover-sm {
+  width: 40px;
+  height: 40px;
+}
+
+.template-name {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.template-blurb {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.template-days {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.routine-title {
+  min-width: 0;
+}
+
+.routine-title .screen-title {
+  overflow-wrap: anywhere;
+}
+
+.rename-btn {
+  margin-left: 10px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.day-name {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.day-name-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.primary-btn.small {
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: 0.95rem;
 }

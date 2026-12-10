@@ -4,7 +4,7 @@
 
 import type { Bends, Key, Target, Tempo, Vec } from '../lib/pose'
 
-export type Anchor = 'gripN' | 'gripF' | 'gripMid' | 'wristN' | 'top' | 'hip' | 'kneeN' | 'ankleN' | 'head'
+export type Anchor = 'gripN' | 'gripF' | 'gripMid' | 'wristN' | 'top' | 'hip' | 'kneeN' | 'kneeF' | 'ankleN' | 'head'
 /** A fixed point, or one that follows the body. `at` is an offset (two values = one per pose, blended). */
 export type Point = Vec | { ref: Anchor; at?: Vec | readonly [Vec, Vec]; body?: boolean }
 
@@ -98,6 +98,37 @@ const wristCurlKeys = (down: number, up: number): readonly [Key, Key] => {
   return [k(down), k(up)]
 }
 const SEAT = flatBench(50, 110, 153)
+
+/** Seated upright on a bench with a back pad (presses). */
+const seatedKey = (k: Partial<Key>): Key => ({ hip: [96, 146], torso: -6, ankles: [136, 184], wrists: armsDown, ...k })
+const SEATED_BACK: Prop[] = [...flatBench(70, 122, 153), { kind: 'rod', from: [85, 150], to: [78, 86], w: 8, back: true }]
+
+/** Seated, seen from the front (machines): thighs point at you. */
+const frontSeat = (k: Partial<Key>): Key => ({
+  hip: [100, 142],
+  torso: 0,
+  ankles: [
+    [86, 184],
+    [114, 184],
+  ],
+  thigh: 0.35,
+  wrists: [
+    { from: 'shoulder', at: [-4, 45] },
+    { from: 'shoulder', at: [4, 45] },
+  ],
+  ...k,
+})
+const FRONT_SEAT: Prop[] = [{ kind: 'shape', d: box(70, 149, 130, 156) }, { kind: 'rod', from: [100, 156], to: [100, 189], w: 6, back: true }]
+
+/** Lying on the floor on your back, head to the left. */
+const floorKey = (k: Partial<Key>): Key => ({ hip: [108, 179], torso: -90, ankles: [146, 184], wrists: [140, 184], ...k })
+
+/** A cable stack on the right with a low pulley; the cable runs to `to`. */
+const lowCable = (to: Point, x = 176): Prop[] => [
+  { kind: 'rod', from: [x, 24], to: [x, 189], w: 8, back: true },
+  { kind: 'wheel', at: [x - 8, 182], r: 5 },
+  { kind: 'cable', from: [x - 8, 182], to },
+]
 
 // ---------- the library ----------
 
@@ -1049,6 +1080,979 @@ export const DEMOS: Record<string, Demo> = {
       'Sit back on a bench set to 45–60° and let your arms hang straight down behind your body.',
       'Curl the dumbbells up without letting your elbows swing forward.',
       'Lower all the way. The stretched start position works the long head of the biceps.',
+    ],
+  },
+  // ---------- more exercises ----------
+
+  // Chest
+  'decline-bench-press': {
+    view: 'side',
+    keys: [
+      { hip: [112, 126], torso: -108, ankles: [146, 152], feetRel: 10, wrists: [84, 95] },
+      { hip: [112, 126], torso: -108, ankles: [146, 152], feetRel: 10, upper: 0.62, wrists: [90, 124] },
+    ],
+    tempo: [1.6, 0.2, 1.0, 0.5],
+    props: [
+      { kind: 'rod', from: [128, 133], to: [40, 165], w: 8, back: true },
+      { kind: 'rod', from: [112, 138], to: [112, 189], w: 4, back: true },
+      { kind: 'rod', from: [56, 160], to: [56, 189], w: 4, back: true },
+      { kind: 'rod', from: [154, 146], to: [154, 189], w: 4, back: true },
+      { kind: 'wheel', at: [153, 145], r: 6 },
+      barbellSide(),
+    ],
+    say: ['Lower to your lower chest', 'Press up'],
+    cues: [
+      'Hook your legs under the pads and lie back with your shoulder blades pulled together, the bar over your lower chest.',
+      'Lower the bar to your lower chest with your elbows about 45° from your sides.',
+      'Press straight up. Have a spotter or use safeties: getting stuck head-down is harder to escape.',
+    ],
+  },
+  'machine-chest-press': {
+    view: 'side',
+    keys: [
+      seatedKey({ torso: -4, upper: 0.7, wrists: { from: 'shoulder', at: [12, 10] } }),
+      seatedKey({ torso: -4, wrists: { from: 'shoulder', at: [46, 10] } }),
+    ],
+    tempo: [1.0, 0.3, 1.5, 0.3],
+    props: [
+      ...SEATED_BACK,
+      { kind: 'rod', from: [174, 40], to: [174, 189], w: 8, back: true },
+      { kind: 'rod', from: { ref: 'gripN' }, to: { ref: 'gripN', at: [30, 0] }, w: 4, back: true },
+      { kind: 'rod', from: { ref: 'gripN', at: [0, -7] }, to: { ref: 'gripN', at: [0, 7] }, w: 5 },
+    ],
+    say: ['Press the handles away', 'Bring them back to your chest'],
+    cues: [
+      'Set the seat so the handles line up with your mid-chest, back flat against the pad.',
+      'Press forward until your arms are straight, without letting your shoulders roll forward off the pad.',
+      'Bring the handles back slowly until you feel a stretch across your chest.',
+    ],
+  },
+  'pec-deck': {
+    view: 'front',
+    keys: [
+      frontSeat({
+        wrists: [
+          [44, 100],
+          [156, 100],
+        ],
+      }),
+      frontSeat({
+        upper: 0.55,
+        fore: 0.9,
+        wrists: [
+          [97, 114],
+          [103, 114],
+        ],
+      }),
+    ],
+    bends: { elbows: [-1, 1] },
+    tempo: [1.1, 0.4, 1.5, 0.3],
+    props: [
+      { kind: 'shape', d: box(84, 56, 116, 140) },
+      ...FRONT_SEAT,
+      { kind: 'rod', from: [60, 34], to: [140, 34], w: 6, back: true },
+      { kind: 'wheel', at: [72, 34], r: 4, back: true },
+      { kind: 'wheel', at: [128, 34], r: 4, back: true },
+      { kind: 'rod', from: [72, 34], to: { ref: 'gripN' }, w: 3, back: true },
+      { kind: 'rod', from: [128, 34], to: { ref: 'gripF' }, w: 3, back: true },
+    ],
+    say: ['Bring the handles together', 'Open slowly, feel the stretch'],
+    cues: [
+      'Set the seat so the handles are at chest height, back against the pad.',
+      'With a slight bend in your elbows, bring the handles together in front of your chest and squeeze.',
+      'Open slowly until you feel a stretch, without letting the weights touch down.',
+    ],
+  },
+  'db-fly': {
+    // Seen from above, lying on the bench: the arc of the arms is what matters, and a side view hides it.
+    view: 'front',
+    floor: false,
+    keys: [
+      frontStand({
+        upper: 0.35,
+        fore: 0.35,
+        wrists: [
+          [96, 88],
+          [104, 88],
+        ],
+      }),
+      frontStand({
+        wrists: [
+          [44, 80],
+          [156, 80],
+        ],
+      }),
+    ],
+    tempo: [1.5, 0.3, 1.1, 0.4],
+    props: [{ kind: 'shape', d: box(80, 46, 120, 168) }, { kind: 'dumbbells', look: 'side' }],
+    say: ['Open your arms wide, slight bend', 'Hug them back over your chest'],
+    cues: [
+      'Lie on a flat bench with the dumbbells over your chest, palms facing each other, elbows slightly bent.',
+      'Open your arms out to the sides in a wide arc until you feel a stretch across your chest. The elbow bend stays fixed.',
+      'Bring them back up as if hugging a tree. Go lighter than for presses and stop before your shoulders feel strained.',
+    ],
+  },
+  'low-cable-fly': {
+    view: 'front',
+    keys: [
+      frontStand({
+        wrists: [
+          [58, 114],
+          [142, 114],
+        ],
+      }),
+      frontStand({
+        upper: 0.55,
+        fore: 0.9,
+        wrists: [
+          [97, 84],
+          [103, 84],
+        ],
+      }),
+    ],
+    tempo: [1.1, 0.4, 1.5, 0.3],
+    props: [
+      { kind: 'rod', from: [10, 20], to: [10, 189], w: 8, back: true },
+      { kind: 'rod', from: [190, 20], to: [190, 189], w: 8, back: true },
+      { kind: 'wheel', at: [17, 178], r: 5 },
+      { kind: 'wheel', at: [183, 178], r: 5 },
+      { kind: 'cable', from: [17, 178], to: { ref: 'gripN' } },
+      { kind: 'cable', from: [183, 178], to: { ref: 'gripF' } },
+    ],
+    say: ['Sweep up and together', 'Lower out wide'],
+    cues: [
+      'Set both pulleys low and stand in the middle with a handle in each hand, arms down and out.',
+      'Sweep your hands up and together to about chin height, keeping a soft fixed bend in your elbows.',
+      'Lower slowly back out and down. Sweeping upward puts the work on the upper chest.',
+    ],
+  },
+
+  // Shoulders
+  'arnold-press': {
+    view: 'side',
+    keys: [
+      seatedKey({ upper: 0.95, wrists: { from: 'shoulder', at: [12, -12] } }),
+      seatedKey({ wrists: { from: 'shoulder', at: [3, -45] } }),
+    ],
+    tempo: [1.2, 0.3, 1.5, 0.4],
+    props: [...SEATED_BACK, { kind: 'dumbbells', look: 'side' }],
+    say: ['Turn the palms out as you press up', 'Lower, turning the palms back to you'],
+    cues: [
+      'Sit tall with the dumbbells in front of your shoulders, palms facing you and elbows in front.',
+      'Press up while turning your palms to face forward, finishing with your arms straight overhead.',
+      'Reverse the turn on the way down. Keep it smooth and your lower back against the pad.',
+    ],
+  },
+  'machine-shoulder-press': {
+    view: 'side',
+    keys: [
+      seatedKey({ upper: 0.72, wrists: { from: 'shoulder', at: [6, -5] } }),
+      seatedKey({ wrists: { from: 'shoulder', at: [3, -45] } }),
+    ],
+    tempo: [1.0, 0.3, 1.4, 0.4],
+    props: [
+      ...SEATED_BACK,
+      { kind: 'rod', from: [62, 20], to: [62, 189], w: 8, back: true },
+      { kind: 'rod', from: { ref: 'gripN' }, to: { ref: 'gripN', at: [-30, 4] }, w: 4, back: true },
+      { kind: 'wheel', at: { ref: 'gripN' }, r: 3.5 },
+    ],
+    say: ['Press up', 'Lower to shoulder height'],
+    cues: [
+      'Set the seat so the handles start at about shoulder height, back flat on the pad.',
+      'Press up until your arms are straight, without arching your lower back off the pad.',
+      'Lower under control to shoulder height. The machine guides the path, so focus on pushing hard.',
+    ],
+  },
+  'front-raise': {
+    view: 'side',
+    keys: [
+      stand({ wrists: { from: 'shoulder', angle: 8, reach: 46 } }),
+      stand({ wrists: { from: 'shoulder', angle: 88, reach: 46 } }),
+    ],
+    tempo: [1.0, 0.3, 1.6, 0.3],
+    props: [{ kind: 'dumbbells', look: 'end' }],
+    say: ['Raise in front to shoulder height', 'Lower slowly'],
+    cues: [
+      'Stand tall with the dumbbells in front of your thighs and a slight bend in your elbows.',
+      'Raise them in front of you to shoulder height, without leaning back.',
+      'Lower slowly. Presses already work the front delts a lot, so a few light sets are plenty.',
+    ],
+  },
+  'upright-row': {
+    view: 'front',
+    keys: [
+      frontStand({
+        wrists: [
+          [82, 120],
+          [118, 120],
+        ],
+      }),
+      frontStand({
+        wrists: [
+          [76, 93],
+          [124, 93],
+        ],
+      }),
+    ],
+    tempo: [1.0, 0.4, 1.4, 0.3],
+    props: [{ kind: 'barbell' }],
+    say: ['Lead with the elbows, bar to mid-chest', 'Lower slowly'],
+    cues: [
+      'Hold the bar with your hands a little wider than shoulder-width, arms hanging.',
+      'Pull the bar up close to your body, leading with your elbows, until it reaches mid-chest.',
+      'Stop with your elbows at shoulder height and lower slowly. A wider grip is kinder to the shoulders.',
+    ],
+  },
+  'reverse-pec-deck': {
+    view: 'front',
+    keys: [
+      frontSeat({
+        upper: 0.55,
+        fore: 0.9,
+        wrists: [
+          [96, 104],
+          [104, 104],
+        ],
+      }),
+      frontSeat({
+        wrists: [
+          [44, 98],
+          [156, 98],
+        ],
+      }),
+    ],
+    tempo: [1.0, 0.5, 1.5, 0.3],
+    props: [
+      { kind: 'shape', d: box(84, 70, 116, 140) },
+      ...FRONT_SEAT,
+      { kind: 'rod', from: [60, 34], to: [140, 34], w: 6, back: true },
+      { kind: 'wheel', at: [72, 34], r: 4, back: true },
+      { kind: 'wheel', at: [128, 34], r: 4, back: true },
+      { kind: 'rod', from: [72, 34], to: { ref: 'gripN' }, w: 3, back: true },
+      { kind: 'rod', from: [128, 34], to: { ref: 'gripF' }, w: 3, back: true },
+    ],
+    say: ['Sweep the arms out wide', 'Bring them back in slowly'],
+    cues: [
+      'Sit facing the machine, chest against the pad, holding the handles in front at shoulder height.',
+      'With soft elbows, sweep your arms out and back until they’re in line with your body.',
+      'Return slowly. Lead with the backs of your hands and don’t shrug.',
+    ],
+  },
+
+  // Back
+  'chin-up': {
+    view: 'front',
+    floor: false,
+    keys: [
+      {
+        hip: [100, 121],
+        torso: 0,
+        wrists: [
+          [80, 35],
+          [120, 35],
+        ],
+        ankles: [
+          { from: 'hip', at: [-3, 51] },
+          { from: 'hip', at: [3, 51] },
+        ],
+        thigh: 0.95,
+        shin: 0.55,
+      },
+      {
+        hip: [100, 84],
+        torso: 0,
+        upper: 0.8,
+        wrists: [
+          [80, 35],
+          [120, 35],
+        ],
+        ankles: [
+          { from: 'hip', at: [-3, 51] },
+          { from: 'hip', at: [3, 51] },
+        ],
+        thigh: 0.95,
+        shin: 0.55,
+      },
+    ],
+    bends: { elbows: [-1, 1] },
+    tempo: [1.0, 0.3, 1.5, 0.4],
+    props: [{ kind: 'rod', from: [40, 30], to: [160, 30], w: 5, back: true }],
+    say: ['Pull your chest to the bar', 'Lower all the way'],
+    cues: [
+      'Hang with your palms facing you, hands about shoulder-width apart.',
+      'Pull your chest toward the bar, driving your elbows down and in, until your chin clears it.',
+      'Lower all the way under control. The underhand grip brings your biceps in more than a pull-up.',
+    ],
+  },
+  't-bar-row': {
+    view: 'side',
+    keys: [
+      { hip: [84, 118], torso: 62, ankles: [102, 184], wrists: [119, 152] },
+      { hip: [84, 118], torso: 62, ankles: [102, 184], wrists: [104, 126] },
+    ],
+    tempo: [0.9, 0.4, 1.3, 0.3],
+    props: [
+      { kind: 'rod', from: [24, 187], to: { ref: 'gripN', at: [14, -4] }, w: 4, back: true },
+      { kind: 'plate', at: { ref: 'gripN', at: [12, -3] }, r: 14 },
+      backLine(6),
+    ],
+    say: ['Row to your chest', 'Lower until your arms are straight'],
+    cues: [
+      'Straddle the bar, hinge until your torso is about 45°, back flat, knees soft.',
+      'Row the handle toward your chest, squeezing your shoulder blades together.',
+      'Lower until your arms are straight and stay bent over. Don’t jerk the weight up with your back.',
+    ],
+  },
+  'machine-row': {
+    view: 'side',
+    keys: [
+      { hip: [80, 150], torso: 2, ankles: [120, 184], wrists: [124, 116] },
+      { hip: [80, 150], torso: 2, ankles: [120, 184], wrists: [90, 124] },
+    ],
+    tempo: [0.9, 0.4, 1.3, 0.3],
+    props: [
+      ...flatBench(56, 104, 157),
+      { kind: 'rod', from: [99, 114], to: [99, 140], w: 8, back: true },
+      { kind: 'rod', from: [99, 140], to: [99, 157], w: 4, back: true },
+      { kind: 'rod', from: [154, 40], to: [154, 189], w: 8, back: true },
+      { kind: 'rod', from: { ref: 'gripN' }, to: { ref: 'gripN', at: [28, 0] }, w: 4, back: true },
+      { kind: 'rod', from: { ref: 'gripN', at: [0, -7] }, to: { ref: 'gripN', at: [0, 7] }, w: 5 },
+    ],
+    say: ['Row the handles back', 'Arms forward slowly'],
+    cues: [
+      'Sit with your chest against the pad and the handles at arm’s length.',
+      'Pull the handles back, driving your elbows behind you and squeezing your shoulder blades together.',
+      'Let your arms go straight again slowly. Keep your chest on the pad the whole time.',
+    ],
+  },
+  'close-grip-pulldown': {
+    view: 'side',
+    keys: [
+      { hip: [90, 150], torso: -10, ankles: [128, 184], wrists: { from: 'shoulder', at: [12, -46] } },
+      { hip: [90, 150], torso: -10, ankles: [128, 184], wrists: { from: 'shoulder', at: [14, 10] } },
+    ],
+    tempo: [1.0, 0.4, 1.5, 0.3],
+    props: [
+      ...flatBench(64, 114, 157),
+      { kind: 'rod', from: { ref: 'kneeN', at: [-14, -10] }, to: { ref: 'kneeN', at: [6, -10] }, w: 8 },
+      { kind: 'wheel', at: [104, 6], r: 5 },
+      { kind: 'cable', from: [104, 6], to: { ref: 'gripN' } },
+      { kind: 'wheel', at: { ref: 'gripN' }, r: 3.5 },
+    ],
+    say: ['Pull to your upper chest', 'Let the arms go up slowly'],
+    cues: [
+      'Sit with your thighs under the pads, holding a close-grip handle with your arms straight up.',
+      'Lean back slightly and pull the handle to your upper chest, driving your elbows down to your sides.',
+      'Let your arms rise slowly until they’re straight and your lats stretch.',
+    ],
+  },
+  'db-pullover': {
+    view: 'side',
+    keys: [
+      lying({ wrists: { from: 'shoulder', angle: 95, reach: 44 } }),
+      lying({ wrists: { from: 'shoulder', angle: 168, reach: 44 } }),
+    ],
+    tempo: [1.5, 0.3, 1.2, 0.4],
+    props: [...BENCH, { kind: 'dumbbells', look: 'end', hands: 'near' }],
+    say: ['Lower behind your head, arms long', 'Pull back over your chest'],
+    cues: [
+      'Lie on a bench holding one dumbbell with both hands over your chest, elbows slightly bent.',
+      'Lower it in an arc behind your head until you feel a stretch in your lats and chest. The elbow bend stays fixed.',
+      'Pull it back over your chest. Keep your ribs down rather than arching your back.',
+    ],
+  },
+  'inverted-row': {
+    view: 'side',
+    keys: [
+      { hip: [104.5, 168.9], torso: -78, ankles: [171, 182.5], feetRel: 0, wrists: [87, 116] },
+      { hip: [112, 149], torso: -60, ankles: [171, 182.5], feetRel: 0, wrists: [87, 116] },
+    ],
+    tempo: [0.9, 0.4, 1.3, 0.3],
+    props: [
+      { kind: 'rod', from: [88, 114], to: [88, 189], w: 6, back: true },
+      { kind: 'wheel', at: [88, 115], r: 4.5 },
+    ],
+    say: ['Pull your chest to the bar', 'Lower until your arms are straight'],
+    cues: [
+      'Lie under a bar set about waist height, hands just wider than shoulders, heels on the floor.',
+      'Keep your body in one straight line and pull your chest up to the bar.',
+      'Lower until your arms are straight. Bend your knees to make it easier, raise your feet to make it harder.',
+    ],
+  },
+  'rack-pull': {
+    view: 'side',
+    keys: [
+      { hip: [80, 124], torso: 55, ankles: FEET, wrists: [105, 146] },
+      { hip: [100, 116], torso: -2, ankles: FEET, wrists: [104, 121] },
+    ],
+    tempo: [1.0, 0.5, 1.4, 0.5],
+    props: [{ kind: 'shape', d: box(88, 166, 124, 190) }, barPath(105, 96, 162), barbellSide()],
+    say: ['Stand up tall, shoulders back', 'Lower to the blocks'],
+    cues: [
+      'Set the bar on pins or blocks just below your knees. Grip it, back flat and shoulders over the bar.',
+      'Push your hips forward and stand up tall, keeping the bar against your thighs.',
+      'Finish with your shoulders back, without leaning back. Lower under control to the blocks.',
+    ],
+  },
+  'good-morning': {
+    view: 'side',
+    keys: [
+      stand({ upper: 0.7, wrists: { from: 'shoulder', at: [-4, -1], body: true } }),
+      { hip: [80, 119], torso: 72, ankles: FEET, upper: 0.7, wrists: { from: 'shoulder', at: [-4, -1], body: true } },
+    ],
+    bends: { elbows: [-1, -1] },
+    tempo: [1.5, 0.3, 1.1, 0.4],
+    props: [backLine(6), { kind: 'plate', at: { ref: 'top', at: [-8, 4], body: true }, r: 13 }],
+    say: ['Push your hips back, back flat', 'Drive your hips forward to stand'],
+    cues: [
+      'Bar across your upper back as for a squat, feet hip-width apart, knees soft.',
+      'Push your hips back and lower your chest with a flat back until you feel your hamstrings stretch.',
+      'Drive your hips forward to stand. Start light: a rounded back under a bar is how this one hurts people.',
+    ],
+  },
+
+  // Biceps
+  'preacher-curl': {
+    view: 'side',
+    keys: [
+      { hip: [80, 148], torso: 15, ankles: [118, 184], wrists: [128, 137] },
+      { hip: [80, 148], torso: 15, ankles: [118, 184], wrists: [116, 107] },
+    ],
+    tempo: [1.0, 0.3, 1.6, 0.4],
+    props: [
+      ...flatBench(54, 100, 155),
+      { kind: 'rod', from: [86, 120], to: [118, 152], w: 9, back: true },
+      { kind: 'rod', from: [118, 152], to: [118, 189], w: 4, back: true },
+      barbellSide(10),
+    ],
+    say: ['Curl up, arms on the pad', 'Lower until almost straight'],
+    cues: [
+      'Sit with the backs of your upper arms flat on the pad and your armpits snug against its top.',
+      'Curl the bar up without lifting your elbows off the pad.',
+      'Lower slowly until your arms are nearly straight. Don’t drop into a locked elbow at the bottom.',
+    ],
+  },
+  'cable-curl': {
+    view: 'side',
+    keys: curlKeys,
+    tempo: [1.0, 0.3, 1.5, 0.3],
+    props: [...lowCable({ ref: 'gripN' }, 170), barbellSide(6)],
+    say: ['Curl up, elbows still', 'Lower all the way'],
+    cues: [
+      'Face a low pulley with a straight or EZ bar, elbows at your sides.',
+      'Curl the bar up, bending only at the elbows.',
+      'Lower all the way. The cable keeps tension on the biceps at the bottom.',
+    ],
+  },
+  'concentration-curl': {
+    view: 'side',
+    keys: [
+      { hip: [76, 150], torso: 40, ankles: [[118, 184], [112, 184]], wrists: [[104, 166], [112, 146]] },
+      { hip: [76, 150], torso: 40, ankles: [[118, 184], [112, 184]], wrists: [[114, 127], [112, 146]] },
+    ],
+    tempo: [1.0, 0.4, 1.6, 0.3],
+    props: [...flatBench(36, 100, 157), { kind: 'dumbbells', look: 'end', hands: 'near' }],
+    say: ['Curl up, squeeze', 'Lower all the way'],
+    cues: [
+      'Sit on a bench, lean forward and brace the back of your upper arm against your inner thigh.',
+      'Curl the dumbbell toward your shoulder, keeping your upper arm still.',
+      'Squeeze at the top, then lower all the way until your arm is straight.',
+    ],
+  },
+
+  // Triceps
+  'db-overhead-extension': {
+    view: 'side',
+    keys: [
+      stand({ wrists: { from: 'shoulder', at: [-8, -10], body: true } }),
+      stand({ wrists: { from: 'shoulder', at: [4, -46], body: true } }),
+    ],
+    tempo: [1.0, 0.3, 1.5, 0.4],
+    props: [{ kind: 'dumbbells', look: 'end', hands: 'near' }],
+    say: ['Straighten your arms overhead', 'Lower behind your head'],
+    cues: [
+      'Hold one dumbbell overhead with both hands under the top plate, elbows pointing up.',
+      'Lower it behind your head by bending only at the elbows, keeping them close to your head.',
+      'Straighten your arms to lift it back up. Brace your abs so your lower back doesn’t arch.',
+    ],
+  },
+  'triceps-kickback': {
+    view: 'side',
+    keys: [
+      { hip: [64, 114], torso: 80, ankles: [[70, 183], [28, 146]], feetRel: [null, 70], wrists: [[79, 132], [118, 148]], hands: [0, -70] },
+      { hip: [64, 114], torso: 80, ankles: [[70, 183], [28, 146]], feetRel: [null, 70], wrists: [[58, 115], [118, 148]], hands: [0, -70] },
+    ],
+    tempo: [0.9, 0.5, 1.3, 0.3],
+    props: [...flatBench(24, 128, 152), { kind: 'dumbbells', look: 'end', hands: 'near' }],
+    say: ['Straighten your arm back', 'Bend to 90°, elbow still'],
+    cues: [
+      'One hand and knee on a bench, back flat, upper arm tucked against your side and parallel to the floor.',
+      'Straighten your arm behind you until it’s in line with your body.',
+      'Bend back to about 90° without letting your elbow drop. Use a light dumbbell.',
+    ],
+  },
+  'bench-dip': {
+    view: 'side',
+    keys: [
+      { hip: [86, 138], torso: -6, ankles: [136, 184], wrists: [72, 146], hands: 80 },
+      { hip: [88, 160], torso: -2, ankles: [136, 184], wrists: [72, 146], hands: 80 },
+    ],
+    tempo: [1.3, 0.2, 1.0, 0.4],
+    props: [...flatBench(14, 74, 150)],
+    say: ['Lower, elbows back', 'Press back up'],
+    cues: [
+      'Hands on the edge of a bench behind you, fingers forward, legs out in front.',
+      'Bend your elbows straight back to lower your hips, keeping them close to the bench.',
+      'Stop when your upper arms are about level with the floor and press back up. Bend your knees to make it easier.',
+    ],
+  },
+
+  // Forearms
+  'farmers-walk': {
+    view: 'side',
+    keys: [
+      stand({ hip: [100, 118], ankles: [[116, 184], [84, 184]] }),
+      stand({ hip: [100, 118], ankles: [[84, 184], [116, 184]] }),
+    ],
+    tempo: [0.6, 0, 0.6, 0],
+    props: [{ kind: 'dumbbells', look: 'end' }],
+    say: ['Walk tall, short steps', 'Keep the weights still'],
+    cues: [
+      'Pick up heavy dumbbells or handles, one in each hand, and stand tall with your shoulders back.',
+      'Walk with short, quick steps, brace your abs and don’t let the weights swing.',
+      'Grip hard until the time is up, then set them down with a flat back.',
+    ],
+  },
+
+  // Abs
+  'russian-twist': {
+    // From the front: sitting on the floor, knees bent and out, leaning back a little.
+    view: 'front',
+    keys: [
+      {
+        hip: [100, 174],
+        torso: -12,
+        torsoScale: 0.85,
+        thigh: 0.75,
+        shin: 0.6,
+        ankles: [
+          [84, 184],
+          [116, 184],
+        ],
+        wrists: [
+          [64, 168],
+          [70, 168],
+        ],
+      },
+      {
+        hip: [100, 174],
+        torso: 12,
+        torsoScale: 0.85,
+        thigh: 0.75,
+        shin: 0.6,
+        ankles: [
+          [84, 184],
+          [116, 184],
+        ],
+        wrists: [
+          [130, 168],
+          [136, 168],
+        ],
+      },
+    ],
+    tempo: [0.9, 0.2, 0.9, 0.2],
+    props: [{ kind: 'plate', at: { ref: 'gripMid' }, r: 8 }],
+    say: ['Turn to the other side', 'And back'],
+    cues: [
+      'Sit leaning back about 45°, knees bent and heels down (or lifted for more), holding a weight at your chest.',
+      'Turn your shoulders from side to side, bringing the weight beside each hip.',
+      'Move from your ribs rather than just swinging your arms, and keep your back long.',
+    ],
+  },
+  'bicycle-crunch': {
+    view: 'side',
+    keys: [
+      floorKey({
+        spine: 30,
+        head: 10,
+        upper: 0.5,
+        wrists: { from: 'shoulder', at: [4, -13], body: true },
+        ankles: [
+          { from: 'hip', at: [30, -32] },
+          { from: 'hip', at: [66, -10] },
+        ],
+        feetRel: 20,
+      }),
+      floorKey({
+        spine: 34,
+        head: 10,
+        upper: 0.5,
+        wrists: { from: 'shoulder', at: [4, -13], body: true },
+        ankles: [
+          { from: 'hip', at: [66, -10] },
+          { from: 'hip', at: [30, -32] },
+        ],
+        feetRel: 20,
+      }),
+    ],
+    tempo: [0.8, 0.3, 0.8, 0.3],
+    say: ['Elbow to the opposite knee, switch', 'Other side'],
+    cues: [
+      'Lie on your back with your hands lightly behind your head and your shoulders lifted.',
+      'Bring one knee in as you turn the opposite elbow toward it, extending the other leg.',
+      'Switch sides in a slow pedalling motion. Turn from your ribs; don’t pull on your neck.',
+    ],
+  },
+  'ab-wheel': {
+    view: 'side',
+    keys: [
+      { hip: [76, 150], torso: 55, ankles: [34, 182], feetRel: 80, wrists: [118, 172] },
+      { hip: [96, 162], torso: 76, ankles: [34, 182], feetRel: 80, wrists: [180, 178] },
+    ],
+    tempo: [1.6, 0.2, 1.4, 0.5],
+    props: [{ kind: 'wheel', at: { ref: 'gripN' }, r: 9 }],
+    say: ['Roll out slowly, back flat', 'Pull back with your abs'],
+    cues: [
+      'Kneel holding the wheel under your shoulders, abs braced and hips slightly tucked.',
+      'Roll forward slowly as far as you can without your lower back sagging.',
+      'Pull back to the start using your abs, not your hips. Go only as far as you can control.',
+    ],
+  },
+  'dead-bug': {
+    view: 'side',
+    keys: [
+      floorKey({
+        wrists: [
+          { from: 'shoulder', angle: 90, reach: 46 },
+          { from: 'shoulder', angle: 90, reach: 46 },
+        ],
+        ankles: [
+          { from: 'hip', at: [30, -32] },
+          { from: 'hip', at: [30, -32] },
+        ],
+        feetRel: 20,
+      }),
+      floorKey({
+        wrists: [
+          { from: 'shoulder', angle: 165, reach: 46 },
+          { from: 'shoulder', angle: 90, reach: 46 },
+        ],
+        ankles: [
+          { from: 'hip', at: [30, -32] },
+          { from: 'hip', at: [66, -6] },
+        ],
+        feetRel: 20,
+      }),
+    ],
+    tempo: [1.3, 0.3, 1.3, 0.4],
+    say: ['Reach the arm back and opposite leg out', 'Bring them back, switch sides'],
+    cues: [
+      'Lie on your back, arms straight up, knees bent at 90° over your hips.',
+      'Slowly lower one arm overhead and the opposite leg toward the floor, keeping your lower back pressed down.',
+      'Return and switch sides. If your back lifts, don’t lower as far.',
+    ],
+  },
+  'lying-leg-raise': {
+    view: 'side',
+    keys: [
+      floorKey({ wrists: [96, 184], ankles: { from: 'hip', angle: 6, reach: 67 }, feetRel: 20 }),
+      floorKey({ wrists: [96, 184], ankles: { from: 'hip', angle: 86, reach: 67 }, feetRel: 20 }),
+    ],
+    bends: { elbows: [-1, -1] },
+    tempo: [1.1, 0.3, 1.6, 0.3],
+    say: ['Raise your legs to vertical', 'Lower slowly, back down'],
+    cues: [
+      'Lie on your back with your legs straight and your hands flat by your hips.',
+      'Raise your legs together until they point at the ceiling.',
+      'Lower them slowly, stopping just before your lower back starts to lift off the floor.',
+    ],
+  },
+  'mountain-climber': {
+    view: 'side',
+    keys: [
+      { hip: [92.4, 149], torso: 70.4, wrists: [132, 184], hands: -90, ankles: [[96, 176], [27.8, 174.2]], feetRel: [30, -20] },
+      { hip: [92.4, 149], torso: 70.4, wrists: [132, 184], hands: -90, ankles: [[27.8, 174.2], [96, 176]], feetRel: [-20, 30] },
+    ],
+    tempo: [0.45, 0.05, 0.45, 0.05],
+    say: ['Drive a knee to your chest', 'Switch legs'],
+    cues: [
+      'Start in a high plank, hands under your shoulders, body straight.',
+      'Drive one knee toward your chest, then switch legs quickly.',
+      'Keep your hips level with your shoulders and your hands planted.',
+    ],
+  },
+
+  // Glutes
+  'reverse-lunge': {
+    view: 'side',
+    keys: [
+      { hip: [120, 116], torso: 0, ankles: [[124, 184], [116, 184]], wrists: armsDown },
+      { hip: [94, 148], torso: 6, ankles: [[124, 184], [60, 172]], feet: [0, -50], wrists: armsDown },
+    ],
+    tempo: [1.2, 0.3, 1.0, 0.4],
+    props: [{ kind: 'dumbbells', look: 'side' }],
+    say: ['Step back and lower', 'Push through the front heel to stand'],
+    cues: [
+      'Stand tall with your feet hip-width apart, dumbbells at your sides.',
+      'Step one foot back and lower until both knees are bent to about 90°.',
+      'Push through your front heel to bring the back foot in. Easier on the knees than a forward lunge.',
+    ],
+  },
+  'sumo-deadlift': {
+    view: 'front',
+    keys: [
+      {
+        hip: [100, 158],
+        torso: 0,
+        torsoScale: 0.75,
+        ankles: [
+          [70, 184],
+          [130, 184],
+        ],
+        wrists: [
+          [90, 170],
+          [110, 170],
+        ],
+      },
+      {
+        hip: [100, 119],
+        torso: 0,
+        ankles: [
+          [70, 184],
+          [130, 184],
+        ],
+        wrists: [
+          [90, 122],
+          [110, 122],
+        ],
+      },
+    ],
+    tempo: [1.2, 0.5, 1.4, 0.5],
+    props: [{ kind: 'barbell' }],
+    say: ['Push your knees out and stand up', 'Hips back, lower the bar'],
+    cues: [
+      'Take a wide stance with toes turned out, gripping the bar inside your legs with straight arms.',
+      'Push your knees out over your toes, chest up, and stand up by pushing the floor apart.',
+      'Lock out with your hips under you. Lower by sitting your hips back, keeping the bar close.',
+    ],
+  },
+  'glute-bridge': {
+    view: 'side',
+    keys: [
+      { hip: [94, 180], torso: -90, ankles: [136, 184], upper: 0.85, wrists: [98, 185] },
+      { hip: [100, 152], torso: -123, head: 33, ankles: [136, 184], upper: 0.85, wrists: [98, 185] },
+    ],
+    bends: { elbows: [-1, -1] },
+    tempo: [1.0, 0.6, 1.3, 0.3],
+    say: ['Drive your hips up, squeeze', 'Lower slowly'],
+    cues: [
+      'Lie on your back, knees bent, feet flat and close to your hips.',
+      'Push through your heels and lift your hips until your body is straight from shoulders to knees.',
+      'Squeeze your glutes at the top, then lower slowly. Don’t arch your lower back.',
+    ],
+  },
+  'cable-kickback': {
+    view: 'side',
+    keys: [
+      { hip: [100, 118], torso: 22, ankles: [[100, 180], [104, 184]], feetRel: [0, null], wrists: [150, 112] },
+      { hip: [100, 118], torso: 22, ankles: [[48, 154], [104, 184]], feetRel: [10, null], wrists: [150, 112] },
+    ],
+    tempo: [0.9, 0.5, 1.3, 0.3],
+    props: [...lowCable({ ref: 'ankleN' }, 170), { kind: 'wheel', at: { ref: 'gripN' }, r: 3.5 }],
+    say: ['Kick back, squeeze the glute', 'Bring the leg forward slowly'],
+    cues: [
+      'Strap the cuff to your ankle, face the low pulley and hold the machine, leaning forward slightly.',
+      'Kick the leg back and up, squeezing your glute at the top.',
+      'Bring it forward slowly. Move from the hip without arching your lower back.',
+    ],
+  },
+  'hip-abduction': {
+    view: 'front',
+    keys: [
+      frontSeat({
+        thigh: 0.3,
+        shin: 0.95,
+        ankles: [
+          [92, 184],
+          [108, 184],
+        ],
+        wrists: [
+          [74, 150],
+          [126, 150],
+        ],
+      }),
+      frontSeat({
+        thigh: 0.3,
+        shin: 0.95,
+        ankles: [
+          [72, 182],
+          [128, 182],
+        ],
+        wrists: [
+          [74, 150],
+          [126, 150],
+        ],
+      }),
+    ],
+    tempo: [0.9, 0.5, 1.3, 0.3],
+    props: [
+      { kind: 'shape', d: box(82, 74, 118, 142) },
+      ...FRONT_SEAT,
+      { kind: 'rod', from: { ref: 'kneeN', at: [-7, -6] }, to: { ref: 'kneeN', at: [-7, 14] }, w: 6 },
+      { kind: 'rod', from: { ref: 'kneeF', at: [7, -6] }, to: { ref: 'kneeF', at: [7, 14] }, w: 6 },
+    ],
+    say: ['Push your knees out', 'Bring them in slowly'],
+    cues: [
+      'Sit back with the pads on the outside of your knees.',
+      'Push your knees apart as far as you can and pause.',
+      'Bring them back in slowly, without letting the weights touch down. Leaning forward a little hits more glute.',
+    ],
+  },
+
+  // Quads
+  'front-squat': {
+    view: 'side',
+    keys: [
+      stand({ upper: 0.7, fore: 0.75, wrists: { from: 'shoulder', at: [6, -8] } }),
+      { hip: [84, 158], torso: 22, ankles: FEET, upper: 0.7, fore: 0.75, wrists: { from: 'shoulder', at: [6, -8], body: true } },
+    ],
+    tempo: [1.5, 0.2, 1.1, 0.5],
+    props: [barPath(108, 60), { kind: 'plate', at: { ref: 'top', at: [10, -2], body: true }, r: 13 }],
+    say: ['Sit down, elbows high', 'Drive up, chest up'],
+    cues: [
+      'Bar on the front of your shoulders, fingertips under it and elbows pointing forward and high.',
+      'Sit straight down between your heels, keeping your chest up and elbows high.',
+      'Drive up through your whole foot. If your elbows drop, the bar rolls forward.',
+    ],
+  },
+  'goblet-squat': {
+    view: 'side',
+    keys: [
+      stand({ wrists: { from: 'shoulder', at: [10, 10], body: true } }),
+      { hip: [84, 158], torso: 20, ankles: FEET, wrists: { from: 'shoulder', at: [10, 10], body: true } },
+    ],
+    tempo: [1.5, 0.2, 1.1, 0.5],
+    props: [{ kind: 'dumbbells', look: 'end', hands: 'near' }],
+    say: ['Sit down between your heels', 'Drive up'],
+    cues: [
+      'Hold a dumbbell upright against your chest, feet a little wider than shoulder-width.',
+      'Sit down between your heels with your chest up, elbows brushing the inside of your knees.',
+      'Go as deep as you can with a flat back, then drive up. A great way to learn the squat.',
+    ],
+  },
+  'hack-squat': {
+    view: 'side',
+    keys: [
+      { hip: [96, 130], torso: -40, ankles: [140, 180], feet: 20, upper: 0.8, wrists: { from: 'shoulder', at: [8, -4], body: true } },
+      { hip: [117, 155], torso: -40, ankles: [140, 180], feet: 20, upper: 0.8, wrists: { from: 'shoulder', at: [8, -4], body: true } },
+    ],
+    tempo: [1.5, 0.2, 1.1, 0.5],
+    props: [
+      { kind: 'rod', from: [30, 82], to: [116, 185], w: 5, back: true },
+      { kind: 'rod', from: { ref: 'hip', at: [-13, 10], body: true }, to: { ref: 'top', at: [-13, -6], body: true }, w: 8, back: true },
+      { kind: 'wheel', at: { ref: 'top', at: [2, -5], body: true }, r: 5 },
+      { kind: 'rod', from: [130, 190], to: [168, 176], w: 5, back: true },
+    ],
+    say: ['Lower until your thighs are parallel', 'Press up through your feet'],
+    cues: [
+      'Back flat against the pad, shoulders under the pads, feet shoulder-width on the platform.',
+      'Bend your knees and lower until your thighs are about parallel to the platform.',
+      'Press up through your whole foot, stopping just short of locking your knees.',
+    ],
+  },
+  'step-up': {
+    view: 'side',
+    keys: [
+      { hip: [100, 122], torso: 8, ankles: [[128, 152], [80, 184]], wrists: armsDown },
+      { hip: [124, 88], torso: 0, ankles: [[128, 152], [110, 140]], wrists: armsDown },
+    ],
+    tempo: [1.1, 0.3, 1.3, 0.4],
+    props: [{ kind: 'shape', d: box(104, 158, 160, 190) }, { kind: 'dumbbells', look: 'side' }],
+    say: ['Push through the top foot to stand', 'Step back down slowly'],
+    cues: [
+      'Stand facing a box or bench about knee height, dumbbells at your sides, and put one foot fully on it.',
+      'Push through the top foot to stand up on the box. Don’t push off with the back foot.',
+      'Lower yourself back down slowly, then repeat on the same leg.',
+    ],
+  },
+
+  // Hamstrings
+  'seated-leg-curl': {
+    view: 'side',
+    keys: [
+      { hip: [84, 146], torso: -12, ankles: [152, 144], feetRel: 0, wrists: { from: 'hip', at: [6, 4] } },
+      { hip: [84, 146], torso: -12, ankles: [104, 180], feetRel: 0, wrists: { from: 'hip', at: [6, 4] } },
+    ],
+    tempo: [1.0, 0.4, 1.5, 0.3],
+    props: [
+      { kind: 'shape', d: box(58, 153, 118, 160) },
+      { kind: 'rod', from: [74, 150], to: [64, 92], w: 8, back: true },
+      { kind: 'rod', from: [88, 160], to: [88, 189], w: 5, back: true },
+      { kind: 'rod', from: { ref: 'kneeN', at: [-16, -10] }, to: { ref: 'kneeN', at: [4, -10] }, w: 8 },
+      { kind: 'rod', from: [119, 147], to: { ref: 'ankleN', at: [[2, 8], [-8, 2]] }, w: 4 },
+      { kind: 'wheel', at: [119, 147], r: 4 },
+      { kind: 'wheel', at: { ref: 'ankleN', at: [[2, 8], [-8, 2]] }, r: 6 },
+    ],
+    say: ['Curl your heels down and back', 'Straighten slowly'],
+    cues: [
+      'Line your knees up with the machine’s pivot, the pad on top of your thighs and the roller behind your ankles.',
+      'Curl your heels down and back under the seat as far as you can.',
+      'Let your legs straighten slowly. Sitting tall puts the hamstrings on more stretch than the lying version.',
+    ],
+  },
+  'nordic-curl': {
+    view: 'side',
+    keys: [
+      { hip: [80, 149], torso: 0, ankles: [46, 182], feetRel: 90, wrists: { from: 'shoulder', at: [10, 18], body: true } },
+      { hip: [110.3, 166.5], torso: 60, ankles: [46, 182], feetRel: 90, wrists: { from: 'shoulder', at: [10, 18], body: true } },
+    ],
+    tempo: [2.4, 0.2, 1.0, 0.5],
+    props: [
+      { kind: 'rod', from: [44, 166], to: [44, 189], w: 4, back: true },
+      { kind: 'wheel', at: [44, 172], r: 6 },
+    ],
+    say: ['Lower slowly, body straight', 'Push back up with your hands'],
+    cues: [
+      'Kneel on a pad with your ankles anchored under something solid, body upright.',
+      'Lower your body forward as slowly as you can, keeping a straight line from knees to head.',
+      'Catch yourself with your hands and push back up. Fighting the way down is the exercise.',
+    ],
+  },
+  'single-leg-rdl': {
+    view: 'side',
+    keys: [
+      { hip: [100, 116], torso: 0, ankles: [[100, 184], [94, 176]], wrists: armsDown },
+      { hip: [90, 120], torso: 80, ankles: [[100, 184], [25, 132]], feetRel: [null, 0], wrists: armsDown },
+    ],
+    tempo: [1.5, 0.3, 1.1, 0.4],
+    props: [{ kind: 'dumbbells', look: 'end', hands: 'near' }],
+    say: ['Hinge, back leg goes up behind you', 'Stand tall again'],
+    cues: [
+      'Stand on one leg with a soft knee, a dumbbell in the opposite hand.',
+      'Hinge at the hip, letting your free leg rise behind you in line with your back.',
+      'Stop when you feel the hamstring stretch, then stand back up. Keep your hips square to the floor.',
+    ],
+  },
+
+  // Calves
+  'leg-press-calf-raise': {
+    view: 'side',
+    keys: [
+      { hip: [70, 152], torso: -55, ankles: [116, 106], feetRel: -15, wrists: { from: 'hip', at: [8, 2] } },
+      { hip: [70, 152], torso: -55, ankles: [116, 106], feetRel: 30, wrists: { from: 'hip', at: [8, 2] } },
+    ],
+    tempo: [0.8, 0.8, 1.2, 0.8],
+    props: [
+      { kind: 'rod', from: [64, 163], to: [20, 131], w: 8, back: true },
+      { kind: 'shape', d: box(52, 162, 96, 168) },
+      { kind: 'rod', from: [103, 151], to: [182, 72], w: 4, back: true },
+      { kind: 'rod', from: { ref: 'ankleN', at: [[-2, -20], [4, -26]] }, to: { ref: 'ankleN', at: [[26, 6], [32, 0]] }, w: 6 },
+    ],
+    say: ['Push through the balls of your feet', 'Let your heels come back'],
+    cues: [
+      'Sit in the leg press with your legs straight (knees soft) and only the balls of your feet on the platform’s edge.',
+      'Push the platform away by pointing your toes as far as you can.',
+      'Let your toes come back toward you for a full stretch. Never bend your knees with the safeties off.',
     ],
   },
 }

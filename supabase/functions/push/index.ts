@@ -15,7 +15,7 @@ import {
   buildReminders,
   dueKinds,
   localNow,
-  nextDayAfter,
+  nextDayFor,
   previousMonthKey,
   weekStartDate,
   type Facts,
@@ -99,14 +99,17 @@ async function factsFor(admin: SupabaseClient, userId: string, tz: string, now: 
   const finishedDays = workouts.filter((w) => w.ended_at).map((w) => localDateOf(w.started_at, tz))
   const monday = weekStartDate(now)
   const lastMonth = previousMonthKey(now.date)
-  const next = nextDayAfter(last.data?.[0]?.routine_id)
-  const { data: edited } = await admin.from('routines').select('items').eq('user_id', userId).eq('id', next.id).eq('deleted', false).maybeSingle()
+  const { data: plan } = await admin.from('routines').select('id, name, position, items').eq('user_id', userId).eq('deleted', false)
+  const nextDay = nextDayFor(
+    (plan ?? []).map((r) => ({ ...r, items: Array.isArray(r.items) ? r.items : [] })),
+    last.data?.[0]?.routine_id,
+  )
   return {
     trainedToday: workouts.some((w) => localDateOf(w.started_at, tz) === now.date),
     workoutsThisWeek: finishedDays.filter((d) => d >= monday && d <= now.date).length,
     weighedToday: (weighed.count ?? 0) > 0,
     lastMonthWorkouts: finishedDays.filter((d) => d.startsWith(lastMonth)).length,
-    nextDay: { name: next.name, exercises: Array.isArray(edited?.items) ? edited.items.length : next.exercises },
+    nextDay,
   }
 }
 

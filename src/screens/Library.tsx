@@ -29,7 +29,7 @@ export function Library() {
           aria-pressed={tab === 'routines'}
           onClick={() => setParams({ tab: 'routines' }, { replace: true })}
         >
-          Routines
+          Plan
         </button>
         <button
           type="button"

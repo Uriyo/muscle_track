@@ -4,7 +4,7 @@ import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { SetList } from '../components/SetList'
 import { MUSCLES } from '../data/muscles'
 import { WorkoutCardio } from '../components/WorkoutCardio'
-import { routineName } from '../data/routines'
+import { workoutTitle } from '../data/routines'
 import { db, type SetEntry } from '../db'
 import type { Exercise } from '../data/exercises'
 import { useExerciseMap, useNow } from '../hooks/useData'
@@ -50,7 +50,7 @@ export function WorkoutDetail() {
 
   return (
     <div className="screen-pad">
-      <h1 className="screen-title">{routineName(workout.routineId)}</h1>
+      <h1 className="screen-title">{workoutTitle(workout)}</h1>
       <p className="screen-sub">
         {formatDay(workout.startedAt)}, {formatDuration(workout.endedAt - workout.startedAt)}
       </p>

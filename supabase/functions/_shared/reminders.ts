@@ -1,6 +1,8 @@
 // Which reminders are due and what they say. Pure functions, shared by the `push` Edge Function and the
 // app's tests (src/lib/reminders.test.ts).
 
+import { dayAfter, dayLabel, resolvePlan, type PlanRow } from './plan.ts'
+
 export type ReminderKind = 'workout' | 'streak' | 'weigh' | 'wrapped'
 
 export interface ReminderSettings {
@@ -47,7 +49,7 @@ export interface Facts {
   nextDay: { name: string; exercises: number }
 }
 
-/** The training days, in rotation order, with the starter plan's exercise counts (kept in step with src/data/routines.ts by a test). */
+/** The starter plan's days, in rotation order, with their exercise counts (kept in step with src/data/routines.ts by a test). */
 export const ROTATION = [
   { id: 'push', name: 'Push', exercises: 6 },
   { id: 'pull', name: 'Pull', exercises: 6 },
@@ -122,10 +124,11 @@ export function dueKinds(s: ReminderSettings, now: LocalNow): ReminderKind[] {
   return out
 }
 
-/** The day after the last one you finished (Push if none). */
-export function nextDayAfter(lastRoutineId: string | null | undefined) {
-  const i = ROTATION.findIndex((r) => r.id === lastRoutineId)
-  return ROTATION[(i + 1) % ROTATION.length]
+/** What's up next in your plan (your stored days, or the starter plan): the day after the last one you finished. */
+export function nextDayFor(rows: readonly PlanRow<unknown>[], lastRoutineId: string | null | undefined): Facts['nextDay'] {
+  const starter = ROTATION.map((r) => ({ id: r.id, name: r.name, items: Array.from({ length: r.exercises }) as unknown[] }))
+  const day = dayAfter(resolvePlan(rows, starter), lastRoutineId)!
+  return { name: day.name, exercises: day.items.length }
 }
 
 const monthName = (key: string) => new Date(`${key}-15T12:00:00Z`).toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' })
@@ -137,8 +140,8 @@ export function buildReminders(kinds: ReminderKind[], now: LocalNow, f: Facts): 
     if (kind === 'workout' && !f.trainedToday) {
       out.push({
         kind,
-        title: `${f.nextDay.name} day is up next`,
-        body: `${f.nextDay.exercises} exercises. Tap to start your workout.`,
+        title: `${dayLabel(f.nextDay.name)} is up next`,
+        body: f.nextDay.exercises > 0 ? `${f.nextDay.exercises} exercises. Tap to start your workout.` : 'Tap to start your workout.',
         tag: 'reminder-workout',
         url: './?go=start',
       })

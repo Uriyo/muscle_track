@@ -1,8 +1,9 @@
-// The training days. Each comes with a starter plan you can change: add, remove, reorder exercises and
-// set your own sets and reps (Library → Routines). Your edits are stored per day and sync with your account;
-// "Reset" brings back the starter plan.
+// Your training split: an ordered list of days (Push, Pull, Legs, Upper to start with). You can change
+// everything: add, rename, reorder and delete days, start from a template (Upper/Lower, Full body, Bro split…),
+// and set each day's exercises, sets and reps (Library → Plan). The plan syncs with your account.
 
-export type RoutineId = 'push' | 'pull' | 'legs' | 'upper'
+/** A day's id: "push", "upper-a", "day-x7k2q9"… (lowercase letters, digits, dashes). */
+export type RoutineId = string
 
 export interface RoutineItem {
   exerciseId: string
@@ -79,22 +80,24 @@ export const STARTER_ROUTINES: Routine[] = [
   },
 ]
 
-export const ROUTINE_IDS = STARTER_ROUTINES.map((r) => r.id)
-export const ROUTINE_NAME: Record<RoutineId, string> = Object.fromEntries(STARTER_ROUTINES.map((r) => [r.id, r.name])) as Record<
-  RoutineId,
-  string
->
 export const STARTER_BY_ID = new Map(STARTER_ROUTINES.map((r) => [r.id, r]))
 
-export const isRoutineId = (x: unknown): x is RoutineId => typeof x === 'string' && (ROUTINE_IDS as string[]).includes(x)
-export const routineName = (id: string | undefined) => (id && isRoutineId(id) ? ROUTINE_NAME[id] : 'Workout')
+export const isDayId = (x: unknown): x is RoutineId => typeof x === 'string' && /^[a-z0-9-]{1,40}$/.test(x)
 
-/** Push → Pull → Legs → Upper → Push … based on the last day you finished. */
-export function nextRoutineId(lastFinished: RoutineId | undefined): RoutineId {
-  if (!lastFinished) return ROUTINE_IDS[0]
-  const i = ROUTINE_IDS.indexOf(lastFinished)
-  return ROUTINE_IDS[(i + 1) % ROUTINE_IDS.length]
+/** A fresh id for a day you add. */
+export const newDayId = () => `day-${Math.random().toString(36).slice(2, 8)}`
+
+/** What a workout is called: the name of its day when it started (kept even if you rename the day later). */
+export function workoutTitle(w: { routineId?: string; routineName?: string }): string {
+  return w.routineName ?? (w.routineId ? STARTER_BY_ID.get(w.routineId)?.name : undefined) ?? 'Workout'
 }
+
+export { dayLabel } from '../../supabase/functions/_shared/plan.ts'
+
+/** Longest name for a day. */
+export const DAY_NAME_MAX = 30
+/** Most days a plan can have. */
+export const MAX_DAYS = 10
 
 /** Defaults for an exercise you add to a day yourself. */
 export const NEW_ITEM_TARGET = { reps: { sets: 3, reps: [8, 12] as const }, seconds: { sets: 3, reps: [30, 45] as const } }

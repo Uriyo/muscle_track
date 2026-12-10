@@ -2,7 +2,6 @@
 // "Log 60 × 8" button. Logging it again is harmless: the plan's token becomes the set's id.
 
 import { BUILTIN_EXERCISES, type Exercise } from '../data/exercises'
-import { isRoutineId } from '../data/routines'
 import { db, newUid } from '../db'
 import { formatSet } from './format'
 import { getRoutine, targetFor } from './routines'
@@ -34,7 +33,7 @@ export async function planNextSet(workoutId: number, exerciseId: string): Promis
   const [ex, workout] = await Promise.all([exerciseById(exerciseId), db.workouts.get(workoutId)])
   if (!ex || !workout || workout.endedAt) return null
   const sets = await db.sets.where({ workoutId }).filter((s) => s.exerciseId === exerciseId).sortBy('at')
-  const target = isRoutineId(workout.routineId) ? targetFor((await getRoutine(workout.routineId)).items, exerciseId) : undefined
+  const target = workout.routineId ? targetFor((await getRoutine(workout.routineId))?.items, exerciseId) : undefined
   if (target && sets.filter((s) => !s.warmup).length >= target.sets) return null
   const previous = await previousSessionSets(exerciseId, workoutId)
   const v = suggestNextSet(sets, previous?.sets ?? [], firstTimeDefaults(ex, target?.reps))

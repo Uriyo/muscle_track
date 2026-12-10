@@ -2,7 +2,9 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../hooks/useAuth'
 import { useToast } from '../hooks/useToast'
-import { addMeal, estimateMeal, shrinkPhoto, type MealEstimate } from '../lib/food'
+import { COMMON_FOODS, type Food } from '../data/foods'
+import { addMeal, estimateMeal, forgetFood, getMyFoods, rememberFood, servingName, shrinkPhoto, type MealEstimate, type MyFood } from '../lib/food'
+import { Chevron } from './FormGuide'
 import { Sheet } from './Sheet'
 import { Stepper } from './Stepper'
 
@@ -208,41 +210,121 @@ export function MealSnap({ compact = false }: { compact?: boolean }) {
   )
 }
 
-/** Add a meal by hand: a name and the protein, calories if you know them. */
-export function ManualMeal({ onClose }: { onClose: () => void }) {
+function Counter({ label, value, step, onChange }: { label: string; value: number; step: number; onChange: (v: number) => void }) {
+  return (
+    <div className={`counter${value > 0 ? ' on' : ''}`} role="group" aria-label={label}>
+      <button type="button" aria-label={`Less ${label}`} disabled={value <= 0} onClick={() => onChange(Math.max(0, value - step))}>
+        −
+      </button>
+      <span className="num" aria-live="polite">
+        {value}
+      </span>
+      {/* The first tap is one whole serving; after that, half portions where they make sense. */}
+      <button type="button" aria-label={`More ${label}`} onClick={() => onChange(value === 0 ? 1 : value + step)}>
+        +
+      </button>
+    </div>
+  )
+}
+
+/**
+ * Add food by hand: your remembered foods, common protein foods with typical amounts (whey, eggs, paneer…),
+ * or something else typed in. Each food you pick is saved as its own entry.
+ */
+export function AddFood({ onClose }: { onClose: () => void }) {
   const toast = useToast()
+  const [mine, setMine] = useState<MyFood[]>(getMyFoods)
+  const [counts, setCounts] = useState<Record<string, number>>({})
+  const [other, setOther] = useState(false)
   const [name, setName] = useState('')
   const [protein, setProtein] = useState(25)
   const [kcal, setKcal] = useState(0)
+  const [remember, setRemember] = useState(true)
+
+  const rows: (Food & { mine?: boolean })[] = [...mine.map((f) => ({ ...f, step: 0.5, mine: true })), ...COMMON_FOODS]
+  const picked = rows.filter((f) => (counts[f.id] ?? 0) > 0)
+  const typed = other && name.trim() !== ''
+  const total = picked.reduce((n, f) => n + f.protein * counts[f.id], 0) + (typed ? protein : 0)
+  const summary = [...picked.map((f) => servingName(f.name, counts[f.id])), ...(typed ? [name.trim()] : [])].join(', ')
+
+  const save = async () => {
+    for (const f of picked) {
+      const n = counts[f.id]
+      await addMeal({ name: servingName(f.name, n), protein: f.protein * n, calories: Math.round(f.calories * n), source: 'manual' })
+    }
+    if (typed) {
+      await addMeal({ name: name.trim(), protein, calories: kcal || undefined, source: 'manual' })
+      if (remember) rememberFood({ name: name.trim(), serving: '1 serving', protein, calories: kcal })
+    }
+    toast({ text: `Added ${Math.round(total)} g protein` })
+    onClose()
+  }
+
+  const row = (f: Food & { mine?: boolean }) => (
+    <li key={f.id} className="food-row">
+      <span className="food-row-text">
+        <span className="food-row-name">{f.name}</span>
+        <span className="food-row-meta">
+          {f.serving}, <span className="num">{f.protein}</span> g protein
+        </span>
+      </span>
+      {f.mine && (
+        <button type="button" className="icon-btn small" aria-label={`Forget ${f.name}`} onClick={() => setMine(forgetFood(f.id))}>
+          ×
+        </button>
+      )}
+      <Counter label={f.name} value={counts[f.id] ?? 0} step={f.step} onChange={(v) => setCounts((c) => ({ ...c, [f.id]: Math.round(v * 2) / 2 }))} />
+    </li>
+  )
+
   return (
-    <Sheet label="Add a meal" onClose={onClose} className="form-sheet">
-      <h2 className="sheet-title">Add a meal</h2>
-      <label className="sheet-field">
-        <span>What was it?</span>
-        <input className="text-input" value={name} maxLength={120} placeholder="e.g. Paneer wrap" onChange={(e) => setName(e.target.value)} />
-      </label>
-      <div className="sheet-fields">
-        <div className="sheet-field">
-          <span>Protein</span>
-          <Stepper label="Protein" unit="g" value={protein} step={5} min={0} onChange={(v) => setProtein(Math.min(500, v))} />
-        </div>
-        <div className="sheet-field">
-          <span>Calories (optional)</span>
-          <Stepper label="Calories" unit="kcal" value={kcal} step={50} min={0} display={(v) => (v ? String(v) : '–')} onChange={(v) => setKcal(Math.min(10000, v))} />
-        </div>
+    <Sheet label="Add food" onClose={onClose} className="form-sheet food-sheet">
+      <h2 className="sheet-title">Add food</h2>
+      {mine.length > 0 && (
+        <section>
+          <p className="chip-group-title">Your foods</p>
+          <ul className="food-rows">{rows.filter((f) => f.mine).map(row)}</ul>
+        </section>
+      )}
+      <section>
+        <p className="chip-group-title">Common foods</p>
+        <ul className="food-rows">{COMMON_FOODS.map(row)}</ul>
+        <p className="sheet-footnote">Typical amounts. Your brand may differ: add it under Something else and it’s remembered.</p>
+      </section>
+      <section>
+        <button type="button" className="food-other-toggle" aria-expanded={other} onClick={() => setOther((v) => !v)}>
+          Something else
+          <Chevron open={other} />
+        </button>
+        {other && (
+          <div className="food-other">
+            <label className="sheet-field">
+              <span>What is it?</span>
+              <input className="text-input" value={name} maxLength={120} placeholder="e.g. My whey, 1 scoop" onChange={(e) => setName(e.target.value)} />
+            </label>
+            <div className="sheet-fields">
+              <div className="sheet-field">
+                <span>Protein</span>
+                <Stepper label="Protein" unit="g" value={protein} step={1} min={0} onChange={(v) => setProtein(Math.min(500, v))} />
+              </div>
+              <div className="sheet-field">
+                <span>Calories (optional)</span>
+                <Stepper label="Calories" unit="kcal" value={kcal} step={10} min={0} display={(v) => (v ? String(v) : '–')} onChange={(v) => setKcal(Math.min(10000, v))} />
+              </div>
+            </div>
+            <label className="check-row">
+              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+              Remember it for next time
+            </label>
+          </div>
+        )}
+      </section>
+      <div className="food-footer">
+        {summary && <p className="food-summary">{summary}</p>}
+        <button type="button" className="primary-btn block" disabled={total <= 0} onClick={() => void save()}>
+          {total > 0 ? `Add ${Math.round(total)} g protein` : 'Pick a food'}
+        </button>
       </div>
-      <button
-        type="button"
-        className="primary-btn block"
-        onClick={() =>
-          void addMeal({ name: name || 'Meal', protein, calories: kcal || undefined, source: 'manual' }).then(() => {
-            toast({ text: `Added ${protein} g protein` })
-            onClose()
-          })
-        }
-      >
-        Add {protein} g protein
-      </button>
     </Sheet>
   )
 }

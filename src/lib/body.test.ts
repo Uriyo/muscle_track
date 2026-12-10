@@ -123,3 +123,23 @@ describe('wrapped: beyond the weights', () => {
     expect(w.protein).toBeNull()
   })
 })
+
+describe('common foods', () => {
+  it('have sensible numbers (protein can’t be more calories than the food has)', async () => {
+    const { COMMON_FOODS } = await import('../data/foods')
+    expect(COMMON_FOODS.map((f) => f.id)).toEqual(expect.arrayContaining(['whey', 'egg', 'paneer', 'chicken', 'soya', 'dal']))
+    for (const f of COMMON_FOODS) {
+      expect(f.protein, f.id).toBeGreaterThan(0)
+      expect(f.protein * 4, f.id).toBeLessThanOrEqual(f.calories + 1)
+      expect([0.5, 1], f.id).toContain(f.step)
+    }
+    expect(new Set(COMMON_FOODS.map((f) => f.id)).size).toBe(COMMON_FOODS.length)
+  })
+
+  it('names servings', async () => {
+    const { servingName } = await import('./food')
+    expect(servingName('Egg', 1)).toBe('Egg')
+    expect(servingName('Egg', 3)).toBe('3 × Egg')
+    expect(servingName('Chicken breast', 1.5)).toBe('1.5 × Chicken breast')
+  })
+})

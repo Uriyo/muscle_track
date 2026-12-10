@@ -9,7 +9,7 @@
 
 import type { Exercise } from '../data/exercises'
 import type { RegionId } from '../data/muscles'
-import { cleanItems, type RoutineId, type RoutineItem } from '../data/routines'
+import { DAY_NAME_MAX, cleanItems, type RoutineId, type RoutineItem } from '../data/routines'
 import {
   db,
   getMeta,
@@ -50,6 +50,7 @@ export interface RemoteWorkout {
   started_at: string
   ended_at: string | null
   routine_id: string | null
+  routine_name?: string | null
   exercise_ids: string[]
   deleted: boolean
   updated_at?: string
@@ -92,6 +93,8 @@ export interface RemoteExercise {
 export interface RemoteRoutine {
   user_id: string
   id: string
+  name?: string | null
+  position?: number | null
   items: RoutineItem[]
   deleted: boolean
   updated_at?: string
@@ -130,6 +133,7 @@ export function workoutToRemote(w: Workout, userId: string): RemoteWorkout {
     started_at: iso(w.startedAt),
     ended_at: w.endedAt ? iso(w.endedAt) : null,
     routine_id: w.routineId ?? null,
+    routine_name: w.routineName ?? null,
     exercise_ids: w.exerciseIds,
     deleted: false,
   }
@@ -141,6 +145,7 @@ export function workoutFromRemote(r: RemoteWorkout): Omit<Workout, 'id'> {
     startedAt: Date.parse(r.started_at),
     endedAt: r.ended_at ? Date.parse(r.ended_at) : undefined,
     routineId: (r.routine_id ?? undefined) as RoutineId | undefined,
+    routineName: cleanName(r.routine_name),
     exerciseIds: r.exercise_ids ?? [],
     dirty: 0,
     mtime: Date.now(),
@@ -211,12 +216,16 @@ export function exerciseFromRemote(r: RemoteExercise): Exercise {
   }
 }
 
+const cleanName = (x: unknown) => (typeof x === 'string' && x.trim() ? x.trim().slice(0, DAY_NAME_MAX) : undefined)
+
 export function routineToRemote(r: StoredRoutine, userId: string): RemoteRoutine {
-  return { user_id: userId, id: r.id, items: r.items, deleted: false }
+  return { user_id: userId, id: r.id, name: r.name ?? null, position: r.position ?? null, items: r.items, deleted: false }
 }
 
 export function routineFromRemote(r: RemoteRoutine): StoredRoutine {
-  return { id: r.id as RoutineId, items: cleanItems(r.items), dirty: 0, mtime: Date.now() }
+  const position = Number.isInteger(r.position) ? (r.position as number) : undefined
+  const name = cleanName(r.name)
+  return { id: r.id as RoutineId, ...(name ? { name } : {}), ...(position !== undefined ? { position } : {}), items: cleanItems(r.items), dirty: 0, mtime: Date.now() }
 }
 
 export function cardioToRemote(c: CardioEntry, userId: string): RemoteCardio {

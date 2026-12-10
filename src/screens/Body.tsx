@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { CardioSheet } from '../components/CardioSheet'
 import { ColumnChart } from '../components/ColumnChart'
-import { ManualMeal, MealSnap, ProteinBar, QuickProtein } from '../components/Meals'
+import { AddFood, MealSnap, ProteinBar, QuickProtein } from '../components/Meals'
 import { Stepper } from '../components/Stepper'
 import { useNow } from '../hooks/useData'
 import { CARDIO_GROUPS, GROUP_OF, YOGA_GROUPS } from '../data/cardio'
@@ -98,15 +98,15 @@ function FoodPanel() {
         <MealSnap />
         <div className="food-actions">
           <QuickProtein />
-          <button type="button" className="link-btn" onClick={() => setManual(true)}>
-            Add by hand
+          <button type="button" className="secondary-btn small" onClick={() => setManual(true)}>
+            Add food
           </button>
         </div>
       </section>
 
       <h2 className="group-title">Today</h2>
       {meals.length === 0 ? (
-        <p className="empty">Nothing logged yet today. Snap your next meal, or tap +20 g after a shake.</p>
+        <p className="empty">Nothing logged yet today. Snap your next meal, add eggs or whey with Add food, or tap +20 g.</p>
       ) : (
         <ul className="panel list meal-list">
           {meals.map((m) => (
@@ -143,7 +143,7 @@ function FoodPanel() {
           {week.filter((d) => d.protein >= target).length} of 7 days at or above {target} g.
         </p>
       </section>
-      {manual && <ManualMeal onClose={() => setManual(false)} />}
+      {manual && <AddFood onClose={() => setManual(false)} />}
     </div>
   )
 }

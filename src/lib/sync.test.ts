@@ -69,7 +69,8 @@ Object.defineProperty(globalThis.navigator, 'onLine', { value: true, configurabl
 const { db, newUid } = await import('../db')
 const { syncNow } = await import('./sync')
 const { startWorkout, logSet, deleteSet, finishWorkout, deleteWorkout, swapExerciseInWorkout } = await import('./workouts')
-const { saveRoutine, resetRoutine, getRoutine } = await import('./routines')
+const { workoutTitle } = await import('../data/routines')
+const { saveRoutine, getRoutine, getPlan, renameDay, addDay, moveDay, deleteDay, applyTemplate } = await import('./routines')
 const { logCardio, deleteCardio } = await import('./cardio')
 const { addMeal, deleteMeal } = await import('./food')
 const { saveWeight } = await import('./weightLog')
@@ -245,36 +246,83 @@ describe('sync', () => {
     expect(typeof crypto.randomUUID).toBe('function')
   })
 
-  it('syncs the days you edit, and resets spread to your other devices', async () => {
+  it('syncs your split: edits, names, order, new and deleted days', async () => {
     const mine = [
       { exerciseId: 'dips', sets: 5, reps: [6, 10] as const },
       { exerciseId: 'bench-press', sets: 3, reps: [5, 5] as const },
     ]
+    // Before any change nothing is stored: the starter plan is used.
+    expect((await getPlan()).map((d) => [d.id, d.stored])).toEqual([
+      ['push', false],
+      ['pull', false],
+      ['legs', false],
+      ['upper', false],
+    ])
     await saveRoutine('push', mine)
     await syncNow()
-    expect(server.tables.routines).toEqual([expect.objectContaining({ id: 'push', user_id: 'user-a', deleted: false, items: mine })])
+    // The first change stores every day with its name and place.
+    expect([...server.tables.routines].sort((x, y) => Number(x.position) - Number(y.position)).map((r) => [r.id, r.name, r.position, r.deleted])).toEqual([
+      ['push', 'Push', 0, false],
+      ['pull', 'Pull', 1, false],
+      ['legs', 'Legs', 2, false],
+      ['upper', 'Upper', 3, false],
+    ])
+    expect(server.tables.routines.find((r) => r.id === 'push')!.items).toEqual(mine)
     expect(await db.routines.where('dirty').equals(1).count()).toBe(0)
 
-    // A new phone gets your version.
+    await renameDay('push', '  Chest   & tris ')
+    const arms = await addDay()
+    await renameDay(arms, 'Arms')
+    await moveDay(arms, -1)
+    await deleteDay('legs')
+    await syncNow()
+    const live = server.tables.routines.filter((r) => !r.deleted)
+    expect(live.sort((x, y) => Number(x.position) - Number(y.position)).map((r) => r.name)).toEqual(['Chest & tris', 'Pull', 'Arms', 'Upper'])
+    expect(server.tables.routines.find((r) => r.id === 'legs')!.deleted).toBe(true)
+
+    // A new phone gets the same plan.
     await newDevice()
     await syncNow()
-    expect(await getRoutine('push')).toMatchObject({ edited: true, items: mine })
-
-    // Reset there: the cloud row is soft-deleted, so the first phone goes back to the starter plan too.
-    await resetRoutine('push')
-    await syncNow()
-    expect(server.tables.routines[0].deleted).toBe(true)
-    expect((await getRoutine('push')).edited).toBe(false)
-    expect((await getRoutine('push')).items[0]).toMatchObject({ exerciseId: 'bench-press', sets: 4, reps: [6, 8] })
+    expect((await getPlan()).map((d) => d.name)).toEqual(['Chest & tris', 'Pull', 'Arms', 'Upper'])
+    expect((await getRoutine('push'))!.items).toEqual(mine)
+    await expect(deleteDay('push').then(() => deleteDay('pull')).then(() => deleteDay(arms)).then(() => deleteDay('upper'))).rejects.toThrow(/at least one day/)
+    expect(await getPlan()).toHaveLength(1)
   })
 
-  it('a reset followed by a new edit keeps the edit', async () => {
+  it('templates replace your days; a day deleted and brought back before syncing stays', async () => {
+    const { PLAN_TEMPLATES } = await import('../data/plans')
+    const tpl = (id: string) => PLAN_TEMPLATES.find((t) => t.id === id)!
     await saveRoutine('legs', [{ exerciseId: 'squat', sets: 5, reps: [5, 5] }])
     await syncNow()
-    await resetRoutine('legs')
-    await saveRoutine('legs', [{ exerciseId: 'leg-press', sets: 4, reps: [10, 12] }])
+    await applyTemplate(tpl('upper-lower'))
+    expect((await getPlan()).map((d) => d.name)).toEqual(['Upper A', 'Lower A', 'Upper B', 'Lower B'])
+    await applyTemplate(tpl('ppl-upper'))
     await syncNow()
-    expect(server.tables.routines[0]).toMatchObject({ deleted: false, items: [{ exerciseId: 'leg-press', sets: 4, reps: [10, 12] }] })
+    expect(server.tables.routines.filter((r) => !r.deleted).map((r) => r.id).sort()).toEqual(['legs', 'pull', 'push', 'upper'])
+    expect(server.tables.routines.find((r) => r.id === 'legs')).toMatchObject({ deleted: false, name: 'Legs', position: 2 })
+    expect(server.tables.routines.find((r) => r.id === 'legs')!.items).toHaveLength(6)
+    expect(server.tables.routines.find((r) => r.id === 'upper-a')).toBeUndefined()
+  })
+
+  it('a plan from the first version (only edited days stored) still shows every day', async () => {
+    server.tables.routines.push({ user_id: 'user-a', id: 'pull', items: [{ exerciseId: 'lat-pulldown', sets: 3, reps: [10, 12] }], deleted: false, updated_at: new Date().toISOString() })
+    await newDevice()
+    await syncNow()
+    const plan = await getPlan()
+    expect(plan.map((d) => [d.name, d.items.length])).toEqual([
+      ['Push', 6],
+      ['Pull', 1],
+      ['Legs', 6],
+      ['Upper', 7],
+    ])
+    // The next change stores the whole plan, keeping that edit.
+    await renameDay('upper', 'Upper body')
+    expect((await getPlan()).map((d) => [d.name, d.items.length])).toEqual([
+      ['Push', 6],
+      ['Pull', 1],
+      ['Legs', 6],
+      ['Upper body', 7],
+    ])
   })
 
   it('starts each day from your current plan, and swaps the "or" exercise in place', async () => {
@@ -295,7 +343,16 @@ describe('sync', () => {
     await saveRoutine('pull', [{ exerciseId: 'lat-pulldown', sets: 3, reps: [10, 12] }])
     const pull = await db.workouts.get(await startWorkout('pull'))
     expect(pull!.exerciseIds).toEqual(['lat-pulldown'])
-    expect(pull!.routineId).toBe('pull')
+    expect(pull).toMatchObject({ routineId: 'pull', routineName: 'Pull' })
+
+    // The workout keeps its day's name after a rename, and the name syncs.
+    await renameDay('pull', 'Back & biceps')
+    expect(workoutTitle((await db.workouts.get(pull!.id))!)).toBe('Pull')
+    await syncNow()
+    expect(server.tables.workouts.find((w) => w.id === pull!.uid)).toMatchObject({ routine_id: 'pull', routine_name: 'Pull' })
+    await newDevice()
+    await syncNow()
+    expect(await db.workouts.toArray()).toEqual([expect.objectContaining({ routineId: 'pull', routineName: 'Pull' })])
   })
 
   it('syncs cardio and meals, including deletes', async () => {

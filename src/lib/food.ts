@@ -112,3 +112,43 @@ export async function estimateMeal(photo: string, hint?: string): Promise<MealEs
   }
   return (data as { result: MealEstimate }).result
 }
+
+// ---------- Your own foods (remembered on this phone) ----------
+
+export interface MyFood {
+  id: string
+  name: string
+  serving: string
+  protein: number
+  calories: number
+}
+
+const MY_FOODS_KEY = 'my-foods'
+
+export function getMyFoods(): MyFood[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(MY_FOODS_KEY) ?? '[]') as MyFood[]
+    return Array.isArray(list) ? list.filter((f) => f && typeof f.name === 'string' && f.protein >= 0) : []
+  } catch {
+    return []
+  }
+}
+
+/** Remembers a food (newest first, one per name, up to 20). */
+export function rememberFood(f: Omit<MyFood, 'id'>): MyFood[] {
+  const item: MyFood = { ...f, id: `my-${Date.now().toString(36)}` }
+  const list = [item, ...getMyFoods().filter((x) => x.name.toLowerCase() !== f.name.toLowerCase())].slice(0, 20)
+  localStorage.setItem(MY_FOODS_KEY, JSON.stringify(list))
+  return list
+}
+
+export function forgetFood(id: string): MyFood[] {
+  const list = getMyFoods().filter((f) => f.id !== id)
+  localStorage.setItem(MY_FOODS_KEY, JSON.stringify(list))
+  return list
+}
+
+/** "Egg", 2 → "2 × Egg"; 1 → "Egg"; 1.5 → "1.5 × Chicken breast". */
+export function servingName(name: string, servings: number): string {
+  return servings === 1 ? name : `${servings} × ${name}`
+}

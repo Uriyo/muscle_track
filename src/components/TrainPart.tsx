@@ -6,6 +6,7 @@ import type { RegionId } from '../data/muscles'
 import { useActiveWorkout, useExerciseMap } from '../hooks/useData'
 import { primeAudio } from '../lib/alerts'
 import { addExerciseToWorkout, startWorkout } from '../lib/workouts'
+import { ExerciseThumb } from './FormDemo'
 import { Chevron, FormPanel } from './FormGuide'
 
 const regionsOf = (part: BodyPartKey): RegionId[] => (part === 'hamstrings' ? ['hamstrings.curl', 'hamstrings.hinge'] : [part])
@@ -37,6 +38,7 @@ export function TrainPart({ part, name }: { part: BodyPartKey; name: string }) {
           return (
             <li key={e.id} className="train-row">
               <div className="train-row-head">
+                <ExerciseThumb exercise={e} size={40} />
                 {hasDemo(e.id) ? (
                   <button
                     type="button"
