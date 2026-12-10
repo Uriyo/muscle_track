@@ -65,6 +65,30 @@ async function send(admin: SupabaseClient, subs: Sub[], payload: PushPayload, op
   return sent
 }
 
+/** Props, comments and new followers waiting to go out: taken off the list first, so each goes out once. */
+async function sendSocial(admin: SupabaseClient) {
+  const { data, error } = await admin.from('social_notices').delete().gte('id', 0).select()
+  if (error) throw error
+  const byUser = new Map<string, { payload: PushPayload; created_at: string }[]>()
+  for (const n of data ?? []) {
+    if (Date.now() - Date.parse(n.created_at) > 86_400_000) continue
+    byUser.set(n.user_id, [...(byUser.get(n.user_id) ?? []), n])
+  }
+  let sent = 0
+  if (byUser.size === 0) return { social: data?.length ?? 0, sent }
+  const { data: prefs } = await admin.from('reminder_settings').select('user_id, social_on').in('user_id', [...byUser.keys()])
+  const off = new Set((prefs ?? []).filter((p) => p.social_on === false).map((p) => p.user_id))
+  for (const [userId, notes] of byUser) {
+    if (off.has(userId)) continue
+    const { data: subs } = await admin.from('push_subscriptions').select('endpoint, p256dh, auth').eq('user_id', userId)
+    if (!subs?.length) continue
+    // Several props on one post in the same moment: only the latest (it has the count).
+    const latest = new Map(notes.map((n) => [n.payload.tag, n.payload]))
+    for (const payload of latest.values()) sent += await send(admin, subs, payload, { ttl: 86_400, urgency: webpush.Urgency.Normal })
+  }
+  return { social: data?.length ?? 0, sent }
+}
+
 /** Booked rest alerts that are due: taken off the list first, so each goes out once. */
 async function sendDue(admin: SupabaseClient) {
   const { data, error } = await admin.from('scheduled_pushes').delete().lte('send_at', new Date().toISOString()).select()
@@ -154,7 +178,7 @@ Deno.serve(async (req) => {
   const cronSecret = Deno.env.get('PUSH_CRON_SECRET')
   if (cronSecret && req.headers.get('x-cron-secret') === cronSecret) {
     try {
-      if (body.job === 'due') return json(await sendDue(admin))
+      if (body.job === 'due') return json({ ...(await sendDue(admin)), ...(await sendSocial(admin)) })
       if (body.job === 'reminders') return json(await sendReminders(admin))
       if (body.job === 'probe' && body.subscription?.endpoint) {
         const { endpoint, keys } = body.subscription

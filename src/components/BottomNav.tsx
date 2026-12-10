@@ -6,6 +6,11 @@ const icon = {
       <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />
     </svg>
   ),
+  feed: (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 5h16v5H4zM4 14h16v5H4z" />
+    </svg>
+  ),
   summary: (
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M4 20V11M10 20V4M16 20v-6M22 20H2" />
@@ -29,6 +34,10 @@ export function BottomNav() {
       <NavLink to="/" end>
         {icon.home}
         <span>Home</span>
+      </NavLink>
+      <NavLink to="/feed">
+        {icon.feed}
+        <span>Feed</span>
       </NavLink>
       <NavLink to="/summary">
         {icon.summary}

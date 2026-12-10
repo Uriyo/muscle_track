@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { SetList } from '../components/SetList'
+import { ShareToFeed } from '../components/ShareToFeed'
 import { MUSCLES } from '../data/muscles'
 import { WorkoutCardio } from '../components/WorkoutCardio'
 import { workoutTitle } from '../data/routines'
@@ -56,6 +57,7 @@ export function WorkoutDetail() {
       </p>
 
       {justFinished && <Celebration workoutId={id} exercises={exercises} />}
+      {sets.length > 0 && <ShareToFeed workout={workout} />}
 
       {worked.length > 0 && (
         <ul className="session-muscles">

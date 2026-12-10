@@ -32,7 +32,8 @@ Copy `.env.example` to `.env`:
 ## Supabase
 
 - **Schema**: `supabase/migrations/`. Tables `workouts`, `sets`, `custom_exercises`, `body_weights`, `routines`, `cardio_sessions`, `meals`
-  (only the days you've edited) and `ai_calls`, each with row-level security so a user only ever sees their own rows.
+  (your plan's days, once you change it) and `ai_calls`, each with row-level security so a user only ever sees their
+  own rows. The Feed's tables (see Feed below) are shared on purpose and have their own rules.
   Anonymous access is refused. Deletes are soft (`deleted = true`) so other devices learn about them; `updated_at` is
   set by the server and is the pull cursor. Apply with `supabase link --project-ref <ref>` once, then
   `SUPABASE_DB_PASSWORD=<DB_PASS> supabase db push --linked` (goes through the IPv4 pooler; the direct
@@ -154,6 +155,27 @@ Copy `.env.example` to `.env`:
 - **Library**: workouts, your plan (training days) and 94 built-in exercises across chest, shoulders, back, arms, core
   and legs, each with an animated form guide and thumbnail (tap one to open it); create your own
   exercises with main and helper muscles.
+- **Feed** (its own tab): an open community, Strava-style. Needs sign-in.
+  - **Join**: pick a name and a unique @handle (and optionally show your Google photo). Anyone signed in can find you
+    by name or handle (Feed → search) and see what you share, and only that.
+  - **Share**: on a finished workout, "Share to feed" makes a post: an editable title ("Evening Push"), caption,
+    optional photo, time, sets, volume, each exercise's best set, new personal bests, a mini body map of muscles worked,
+    and cardio done in the workout. "Show weights and volume" can be switched off. The post is a copy of exactly what's
+    shown in the preview; your other workouts, weight and food stay private. Photos are resized to 1080 px and
+    re-encoded on the phone, which removes the location data cameras add.
+  - **Following / Discover**: posts from people you follow (and yours), or from everyone, newest first.
+  - **Props** (a fist bump) and **comments**; a post's page shows who gave props. You can delete comments on your own
+    posts; edit your post's title and caption or delete it.
+  - **Profiles**: posts, followers and following counts, Follow / Follow back.
+  - **Safety**: block (both ways: neither sees the other's posts, props or comments, follows end; your blocked list
+    is in Edit profile), report a post or comment (hidden for you at once, for everyone after three reports), length
+    limits, and caps of 20 posts, 60 comments and 100 follows an hour. Leave the feed deletes your profile, posts,
+    photos, props and comments.
+  - **Notifications**: props, comments and new followers arrive as push notifications (Account → Notifications →
+    Feed to turn them off).
+  - Rules live in the database (`supabase/migrations/20261210180000_feed.sql`): tables `profiles`, `follows`,
+    `blocks`, `posts`, `props`, `comments`, `reports`, a private `post-photos` bucket (signed links, your own folder
+    only), and `social_notices` (sent by the `push` function every 5 seconds).
 - **Account**: Google sign-in, sync status, dark or light theme.
 
 ## How sets are counted

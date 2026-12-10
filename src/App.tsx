@@ -1,3 +1,5 @@
+import { Feed } from './screens/Feed'
+import { FeedEditProfile, FeedPeople, FeedPostScreen, FeedProfileScreen } from './screens/FeedPages'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes, useNavigate } from 'react-router'
 import { BottomNav } from './components/BottomNav'
@@ -64,6 +66,11 @@ function Shell() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/workout" element={<Workout />} />
+          <Route path="/feed" element={<Feed />} />
+          <Route path="/feed/post/:id" element={<FeedPostScreen />} />
+          <Route path="/feed/u/:handle" element={<FeedProfileScreen />} />
+          <Route path="/feed/people" element={<FeedPeople />} />
+          <Route path="/feed/me/edit" element={<FeedEditProfile />} />
           <Route path="/summary" element={<Summary />} />
           <Route path="/body" element={<Body />} />
           <Route path="/library" element={<Library />} />
