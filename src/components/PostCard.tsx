@@ -7,6 +7,7 @@ import { formatCount, formatMinutes, timeAgo } from '../lib/postStats'
 import { emptyMuscleTotals } from '../lib/volume'
 import { Avatar } from './Avatar'
 import { BodyFigures } from './BodyMap'
+import { PhotoViewer } from './PhotoViewer'
 import { Sheet } from './Sheet'
 
 export function PropsIcon({ on = false }: { on?: boolean }) {
@@ -64,6 +65,8 @@ export function PostCard({
   const shown = full ? s.exercises : s.exercises.slice(0, 4)
   const more = s.exercises.length - shown.length
   const postUrl = `/feed/post/${post.id}`
+  const isPhoto = post.kind === 'photo'
+  const [viewing, setViewing] = useState(false)
 
   const toggleProps = async () => {
     const next = { ...post, propped: !post.propped, props: post.props + (post.propped ? -1 : 1) }
@@ -76,9 +79,9 @@ export function PostCard({
     }
   }
 
-  const title = <h2 className="post-title">{post.title}</h2>
+  const title = post.title ? <h2 className="post-title">{post.title}</h2> : null
   return (
-    <article className={`post-card${preview ? ' preview' : ''}`} aria-label={`${post.display_name}: ${post.title}`}>
+    <article className={`post-card${preview ? ' preview' : ''}${isPhoto ? ' photo-post' : ''}`} aria-label={`${post.display_name}: ${post.title || 'photo'}`}>
       <header className="post-head">
         {preview ? (
           <span className="post-author">
@@ -104,72 +107,84 @@ export function PostCard({
         )}
       </header>
 
-      {preview || full ? title : <Link to={postUrl}>{title}</Link>}
+      {title && (preview || full ? title : <Link to={postUrl}>{title}</Link>)}
 
-      <dl className="post-stats">
-        <div>
-          <dt>Time</dt>
-          <dd className="num">{formatMinutes(s.minutes)}</dd>
-        </div>
-        <div>
-          <dt>Sets</dt>
-          <dd className="num">{s.sets}</dd>
-        </div>
-        {s.volumeKg !== undefined && (
+      {!isPhoto && (
+        <>
+        <dl className="post-stats">
           <div>
-            <dt>Volume</dt>
-            <dd className="num">{formatCount(s.volumeKg)} kg</dd>
+            <dt>Time</dt>
+            <dd className="num">{formatMinutes(s.minutes)}</dd>
           </div>
-        )}
-      </dl>
-
-      {s.bests.length > 0 && (
-        <ul className="post-bests">
-          {s.bests.map((b) => (
-            <li key={b.name}>
-              <svg viewBox="0 0 24 24" aria-hidden="true" className="post-best-icon">
-                <path d="M7 4h10v4a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8" />
-              </svg>
-              <span>
-                New best: {b.name}
-                {b.set && <span className="num"> {b.set}</span>}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {(s.exercises.length > 0 || Object.keys(s.regions).length > 0) && (
-        <div className="post-body">
-          <div className="post-map" aria-hidden="true">
-            <BodyFigures heat={heat} period="in this workout" />
+          <div>
+            <dt>Sets</dt>
+            <dd className="num">{s.sets}</dd>
           </div>
-          <ul className="post-exercises">
-            {shown.map((e) => (
-              <li key={e.name}>
-                <span className="post-ex-name">{e.name}</span>
-                <span className="post-ex-meta num">
-                  {e.sets} {e.sets === 1 ? 'set' : 'sets'}
-                  {e.best ? `, best ${e.best}` : ''}
+          {s.volumeKg !== undefined && (
+            <div>
+              <dt>Volume</dt>
+              <dd className="num">{formatCount(s.volumeKg)} kg</dd>
+            </div>
+          )}
+        </dl>
+
+        {s.bests.length > 0 && (
+          <ul className="post-bests">
+            {s.bests.map((b) => (
+              <li key={b.name}>
+                <svg viewBox="0 0 24 24" aria-hidden="true" className="post-best-icon">
+                  <path d="M7 4h10v4a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8" />
+                </svg>
+                <span>
+                  New best: {b.name}
+                  {b.set && <span className="num"> {b.set}</span>}
                 </span>
               </li>
             ))}
-            {more > 0 && (
-              <li className="post-more">
-                {preview ? `+${more} more` : <Link to={postUrl}>+{more} more</Link>}
-              </li>
-            )}
           </ul>
-        </div>
+        )}
+
+        {(s.exercises.length > 0 || Object.keys(s.regions).length > 0) && (
+          <div className="post-body">
+            <div className="post-map" aria-hidden="true">
+              <BodyFigures heat={heat} period="in this workout" />
+            </div>
+            <ul className="post-exercises">
+              {shown.map((e) => (
+                <li key={e.name}>
+                  <span className="post-ex-name">{e.name}</span>
+                  <span className="post-ex-meta num">
+                    {e.sets} {e.sets === 1 ? 'set' : 'sets'}
+                    {e.best ? `, best ${e.best}` : ''}
+                  </span>
+                </li>
+              ))}
+              {more > 0 && (
+                <li className="post-more">
+                  {preview ? `+${more} more` : <Link to={postUrl}>+{more} more</Link>}
+                </li>
+              )}
+            </ul>
+          </div>
+        )}
+
+        {s.cardio.length > 0 && (
+          <p className="post-cardio">
+            {s.cardio.map((c) => `${c.name} ${formatMinutes(c.minutes)}${c.km ? `, ${c.km} km` : ''}`).join('; ')}
+          </p>
+        )}
+        </>
       )}
 
-      {s.cardio.length > 0 && (
-        <p className="post-cardio">
-          {s.cardio.map((c) => `${c.name} ${formatMinutes(c.minutes)}${c.km ? `, ${c.km} km` : ''}`).join('; ')}
-        </p>
-      )}
-
-      {post.photoUrl && <img className="post-photo" src={post.photoUrl} alt={`Photo from ${post.display_name}’s workout`} loading="lazy" />}
+      {post.photoUrl &&
+        (preview ? (
+          <img className="post-photo" src={post.photoUrl} alt="Your photo" />
+        ) : (
+          <button type="button" className="post-photo-btn" aria-label="Open the photo" onClick={() => setViewing(true)}>
+            <img className="post-photo" src={post.photoUrl} alt={isPhoto ? `Photo posted by ${post.display_name}` : `Photo from ${post.display_name}’s workout`} loading="lazy" />
+          </button>
+        ))}
+      {viewing && post.photoUrl && <PhotoViewer src={post.photoUrl} alt={`Photo posted by ${post.display_name}`} onClose={() => setViewing(false)} />}
       {post.caption && <p className="post-caption">{post.caption}</p>}
 
       {!preview && (
@@ -247,14 +262,14 @@ function PostMenu({
           {mine ? (
             <>
               <button type="button" className="menu-item" onClick={() => setView('edit')}>
-                Edit title and caption
+                {post.kind === 'photo' ? 'Edit caption' : 'Edit title and caption'}
               </button>
               <button
                 type="button"
                 className="menu-item danger"
                 disabled={busy}
                 onClick={() => {
-                  if (!window.confirm('Delete this post? Its props and comments go too. Your workout stays in your log.')) return
+                  if (!window.confirm(`Delete this post? Its props and comments go too.${post.kind === 'workout' ? ' Your workout stays in your log.' : ''}`)) return
                   void run(async () => {
                     await deletePost(post)
                     onRemoved?.()
@@ -296,7 +311,7 @@ function PostMenu({
           className="post-edit"
           onSubmit={(e) => {
             e.preventDefault()
-            if (!title.trim()) return
+            if (post.kind === 'workout' && !title.trim()) return
             void run(async () => {
               await editPost(post.id, { title, caption })
               onChange?.({ ...post, title: title.trim(), caption: caption.trim() })
@@ -304,15 +319,17 @@ function PostMenu({
           }}
         >
           <h2 className="sheet-title">Edit post</h2>
-          <label className="sheet-field">
-            <span>Title</span>
-            <input className="text-input" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} />
-          </label>
+          {post.kind === 'workout' && (
+            <label className="sheet-field">
+              <span>Title</span>
+              <input className="text-input" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} />
+            </label>
+          )}
           <label className="sheet-field">
             <span>Caption</span>
             <textarea className="text-input textarea" value={caption} maxLength={500} rows={3} onChange={(e) => setCaption(e.target.value)} />
           </label>
-          <button type="submit" className="primary-btn block" disabled={busy || !title.trim()}>
+          <button type="submit" className="primary-btn block" disabled={busy || (post.kind === 'workout' && !title.trim())}>
             Save
           </button>
         </form>

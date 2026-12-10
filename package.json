@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "feed-demo": "rolldown scripts/feed-demo.ts --platform node --format esm --file node_modules/.tmp/feed-demo.mjs --log-level warn && node node_modules/.tmp/feed-demo.mjs"
   },
   "dependencies": {
     "@fontsource/barlow": "^5.3.1",

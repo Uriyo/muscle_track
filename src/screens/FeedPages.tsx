@@ -356,7 +356,7 @@ function ProfilePage({ userId }: { userId: string }) {
           userId={userId}
           scope="everyone"
           author={card.user_id}
-          empty={<p className="empty">{me ? 'Workouts you share show up here. Finish a workout and tap Share to feed.' : 'No posts yet.'}</p>}
+          empty={<p className="empty">{me ? 'Your posts show up here. Post a photo with + on the Feed, or share a finished workout.' : 'No posts yet.'}</p>}
         />
       )}
     </>

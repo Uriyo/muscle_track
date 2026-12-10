@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Avatar } from '../components/Avatar'
 import { GoogleButton } from '../components/GoogleButton'
+import { NewPhotoPost } from '../components/NewPhotoPost'
 import { PostCard } from '../components/PostCard'
 import { ProfileForm } from '../components/ProfileForm'
 import { useNow } from '../hooks/useData'
@@ -141,6 +142,8 @@ export function Feed() {
   const [params, setParams] = useSearchParams()
   const asked = params.get('tab')
   const scope: Scope = asked === 'following' ? 'following' : asked === 'discover' ? 'everyone' : localStorage.getItem('feed-tab') === 'following' ? 'following' : 'everyone'
+  // Bumped after you post, so the list reloads with your post on top.
+  const [version, setVersion] = useState(0)
   const pick = (s: Scope) => {
     localStorage.setItem('feed-tab', s)
     setParams({ tab: s === 'following' ? 'following' : 'discover' }, { replace: true })
@@ -154,7 +157,8 @@ export function Feed() {
             <header className="feed-head">
               <h1>Feed</h1>
               <div className="head-actions">
-                <Link to="/feed/people" className="icon-btn feed-search" aria-label="Find people">
+                <NewPhotoPost onPosted={() => setVersion((v) => v + 1)} />
+                <Link to="/feed/people" className="feed-icon" aria-label="Find people">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="10.5" cy="10.5" r="6" />
                     <path d="M15 15l5 5" />
@@ -174,6 +178,7 @@ export function Feed() {
               </button>
             </div>
             <PostList
+              key={version}
               userId={userId}
               scope={scope}
               empty={
@@ -191,7 +196,7 @@ export function Feed() {
                   </div>
                 ) : (
                   <div className="feed-empty">
-                    <p>No posts yet. Finish a workout and tap Share to feed to post the first one.</p>
+                    <p>No posts yet. Tap + to post a photo, or finish a workout and tap Share to feed.</p>
                   </div>
                 )
               }

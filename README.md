@@ -163,6 +163,10 @@ Copy `.env.example` to `.env`:
     and cardio done in the workout. "Show weights and volume" can be switched off. The post is a copy of exactly what's
     shown in the preview; your other workouts, weight and food stay private. Photos are resized to 1080 px and
     re-encoded on the phone, which removes the location data cameras add.
+  - **Photo posts**: the yellow + at the top of the Feed opens the camera or photo library; add a caption and post.
+    No workout needed (progress pics, a new gym, a meal). Same rules as workout posts; the photo is resized and its
+    location data removed on the phone. Photos show in a fixed frame in the feed (4:5, or 4:3 on workouts) and open
+    full screen when tapped. Photo posts can have their caption edited.
   - **Following / Discover**: posts from people you follow (and yours), or from everyone, newest first.
   - **Props** (a fist bump) and **comments**; a post's page shows who gave props. You can delete comments on your own
     posts; edit your post's title and caption or delete it.
@@ -176,6 +180,10 @@ Copy `.env.example` to `.env`:
   - Rules live in the database (`supabase/migrations/20261210180000_feed.sql`): tables `profiles`, `follows`,
     `blocks`, `posts`, `props`, `comments`, `reports`, a private `post-photos` bucket (signed links, your own folder
     only), and `social_notices` (sent by the `push` function every 5 seconds).
+  - **Demo content**: `npm run feed-demo` adds eight pretend people (bios start with "Demo account") with a week of
+    posts, props, comments and follows; `npm run feed-demo -- --remove` deletes them and everything they posted.
+    Remove them before opening the feed to real people. Uses the logged-in Supabase CLI for the service key
+    (`scripts/feed-demo.ts`).
 - **Account**: Google sign-in, sync status, dark or light theme.
 
 ## How sets are counted

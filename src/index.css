@@ -4906,16 +4906,24 @@ button.back-link {
   line-height: 1.05;
 }
 
-.feed-search {
+.feed-icon {
   display: inline-grid;
   place-items: center;
   width: 40px;
   height: 40px;
+  padding: 0;
+  border: 0;
   border-radius: 999px;
+  background: none;
   color: var(--ink);
 }
 
-.feed-search svg {
+.feed-new {
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+
+.feed-icon svg {
   width: 22px;
   height: 22px;
   fill: none;
@@ -5164,10 +5172,12 @@ button.back-link {
   color: var(--muted);
 }
 
+/* Photos sit in a fixed frame (4:3 on workouts, 4:5 on photo posts), so the feed doesn't jump as they load;
+   tapping one shows the whole picture. */
 .post-photo {
   display: block;
   width: calc(100% + 28px);
-  max-height: 460px;
+  aspect-ratio: 4 / 3;
   margin: 0 -14px;
   object-fit: cover;
   background: var(--surface-2);
@@ -5555,4 +5565,79 @@ button.back-link {
 .blocked-list h2,
 .leave-feed h2 {
   font-size: 1.1rem;
+}
+
+/* Photos in posts: tap to see them full screen */
+.post-photo-btn {
+  display: block;
+  width: calc(100% + 28px);
+  margin: 0 -14px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.post-photo-btn .post-photo {
+  width: 100%;
+  margin: 0;
+}
+
+/* A photo post is mostly its photo: show more of it. */
+.photo-post .post-photo {
+  aspect-ratio: 4 / 5;
+}
+
+.photo-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.photo-pick img {
+  display: block;
+  max-width: 100%;
+  max-height: 38vh;
+  border-radius: var(--radius);
+  object-fit: contain;
+  background: var(--surface-2);
+}
+
+.photo-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.94);
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+}
+
+.photo-viewer img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.photo-viewer-close {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+
+.photo-viewer-close svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
 }

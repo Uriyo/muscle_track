@@ -20,9 +20,12 @@ export interface Author {
   avatar_url: string | null
 }
 
+export type PostKind = 'workout' | 'photo'
+
 export interface FeedPost extends Author {
   id: string
-  kind: 'workout'
+  /** A shared workout, or a photo with a caption. */
+  kind: PostKind
   source_id: string | null
   title: string
   caption: string
@@ -175,7 +178,7 @@ export async function report(target: { postId: string } | { commentId: string },
 
 interface FeedRow extends Author {
   id: string
-  kind: 'workout'
+  kind: PostKind
   source_id: string | null
   title: string
   caption: string
@@ -229,22 +232,32 @@ export async function myPostFor(sourceId: string): Promise<string | null> {
   return row?.id ?? null
 }
 
-/** Shares a post: the photo first (into your folder), then the post. A photo left behind by a failed post is removed. */
-export async function sharePost(p: { id: string; sourceId: string; title: string; caption: string; stats: PostStats; photo?: Blob }): Promise<void> {
+/** Posts: the photo first (into your folder), then the post. A photo left behind by a failed post is removed. */
+async function createPost(p: { id: string; kind: PostKind; sourceId: string | null; title: string; caption: string; stats: PostStats | Record<string, never>; photo?: Blob }) {
   const uid = await myId()
   const path = p.photo ? `${uid}/${p.id}.jpg` : null
   if (p.photo && path) {
     const up = await sb().storage.from(BUCKET).upload(path, p.photo, { contentType: 'image/jpeg', upsert: true })
-    if (up.error) throw new FeedError('Couldn’t upload the photo. Try again, or post without it.')
+    if (up.error) throw new FeedError(p.kind === 'photo' ? 'Couldn’t upload the photo. Try again.' : 'Couldn’t upload the photo. Try again, or post without it.')
   }
   const res = await sb()
     .from('posts')
-    .insert({ id: p.id, kind: 'workout', source_id: p.sourceId, title: p.title.trim(), caption: p.caption.trim(), stats: p.stats, photo_path: path })
+    .insert({ id: p.id, kind: p.kind, source_id: p.sourceId, title: p.title.trim(), caption: p.caption.trim(), stats: p.stats, photo_path: path })
   if (res.error) {
     if (path) await sb().storage.from(BUCKET).remove([path])
     if (res.error.code === '23505') throw new FeedError('You’ve already shared this workout.')
     throw res.error
   }
+}
+
+/** Shares a finished workout, with an optional photo. */
+export function sharePost(p: { id: string; sourceId: string; title: string; caption: string; stats: PostStats; photo?: Blob }): Promise<void> {
+  return createPost({ ...p, kind: 'workout' })
+}
+
+/** Posts a photo with a caption (no workout attached). */
+export function postPhoto(p: { id: string; caption: string; photo: Blob }): Promise<void> {
+  return createPost({ ...p, kind: 'photo', sourceId: null, title: '', stats: {} })
 }
 
 export async function editPost(id: string, patch: { title: string; caption: string }) {
