@@ -1,0 +1,143 @@
+import Dexie from 'dexie'
+import { db, newUid, type SetEntry, type Workout } from '../db'
+import { ROUTINE_BY_ID, type RoutineId } from '../data/routines'
+import type { SetValues } from './suggest'
+import { recordDeletion, requestSync } from './sync'
+
+const changed = () => ({ dirty: 1 as const, mtime: Date.now() })
+
+export async function getActiveWorkout(): Promise<Workout | undefined> {
+  const latest = await db.workouts.orderBy('startedAt').last()
+  return latest && !latest.endedAt ? latest : undefined
+}
+
+export async function lastFinishedRoutine(): Promise<RoutineId | undefined> {
+  const w = await db.workouts
+    .orderBy('startedAt')
+    .reverse()
+    .filter((w) => !!w.endedAt && !!w.routineId)
+    .first()
+  return w?.routineId
+}
+
+/** Starts a workout. A routine reuses the exercise list from the last time you did it. */
+export async function startWorkout(routineId?: RoutineId): Promise<number> {
+  const active = await getActiveWorkout()
+  if (active) return active.id
+
+  let exerciseIds: string[] = []
+  if (routineId) {
+    const last = await db.workouts
+      .orderBy('startedAt')
+      .reverse()
+      .filter((w) => w.routineId === routineId && !!w.endedAt)
+      .first()
+    exerciseIds = last?.exerciseIds.length ? last.exerciseIds : (ROUTINE_BY_ID.get(routineId)?.exerciseIds ?? [])
+  }
+
+  const id = await db.workouts.add({ uid: newUid(), startedAt: Date.now(), routineId, exerciseIds, ...changed() })
+  requestSync()
+  return id
+}
+
+/** Finishes the workout. An empty workout is discarded instead. Returns false if discarded. */
+export async function finishWorkout(workoutId: number): Promise<boolean> {
+  const count = await db.sets.where({ workoutId }).count()
+  if (count === 0) {
+    await deleteWorkout(workoutId)
+    return false
+  }
+  await db.workouts.update(workoutId, { endedAt: Date.now(), ...changed() })
+  requestSync(0)
+  return true
+}
+
+export async function deleteWorkout(workoutId: number): Promise<void> {
+  await db.transaction('rw', db.workouts, db.sets, db.deletions, async () => {
+    const w = await db.workouts.get(workoutId)
+    const sets = await db.sets.where({ workoutId }).toArray()
+    for (const s of sets) await recordDeletion('sets', s.uid)
+    await db.sets.bulkDelete(sets.map((s) => s.id))
+    if (w) await recordDeletion('workouts', w.uid)
+    await db.workouts.delete(workoutId)
+  })
+  requestSync()
+}
+
+export async function addExerciseToWorkout(workoutId: number, exerciseId: string): Promise<void> {
+  const w = await db.workouts.get(workoutId)
+  if (!w || w.exerciseIds.includes(exerciseId)) return
+  await db.workouts.update(workoutId, { exerciseIds: [...w.exerciseIds, exerciseId], ...changed() })
+  requestSync()
+}
+
+export async function removeExerciseFromWorkout(workoutId: number, exerciseId: string): Promise<void> {
+  await db.transaction('rw', db.workouts, db.sets, db.deletions, async () => {
+    const w = await db.workouts.get(workoutId)
+    if (!w) return
+    const sets = await db.sets.where({ workoutId }).filter((s) => s.exerciseId === exerciseId).toArray()
+    for (const s of sets) await recordDeletion('sets', s.uid)
+    await db.sets.bulkDelete(sets.map((s) => s.id))
+    await db.workouts.update(workoutId, { exerciseIds: w.exerciseIds.filter((id) => id !== exerciseId), ...changed() })
+  })
+  requestSync()
+}
+
+export async function logSet(workoutId: number, exerciseId: string, v: SetValues): Promise<number> {
+  const id = await db.sets.add({
+    uid: newUid(),
+    workoutId,
+    exerciseId,
+    weight: v.weight,
+    reps: v.reps,
+    warmup: v.warmup,
+    at: Date.now(),
+    ...changed(),
+  })
+  requestSync()
+  return id
+}
+
+export async function updateSet(id: number, v: SetValues): Promise<void> {
+  await db.sets.update(id, { weight: v.weight, reps: v.reps, warmup: v.warmup, ...changed() })
+  requestSync()
+}
+
+export async function deleteSet(id: number): Promise<void> {
+  await db.transaction('rw', db.sets, db.deletions, async () => {
+    const s = await db.sets.get(id)
+    if (s) await recordDeletion('sets', s.uid)
+    await db.sets.delete(id)
+  })
+  requestSync()
+}
+
+/** Sets from the most recent other workout that included this exercise, in the order you did them. */
+export async function previousSessionSets(
+  exerciseId: string,
+  excludeWorkoutId: number,
+): Promise<{ sets: SetEntry[]; at: number } | null> {
+  const latest = await db.sets
+    .where('[exerciseId+at]')
+    .between([exerciseId, Dexie.minKey], [exerciseId, Dexie.maxKey])
+    .reverse()
+    .filter((s) => s.workoutId !== excludeWorkoutId)
+    .first()
+  if (!latest) return null
+  const sets = await db.sets
+    .where({ workoutId: latest.workoutId })
+    .filter((s) => s.exerciseId === exerciseId)
+    .sortBy('at')
+  return { sets, at: latest.at }
+}
+
+export function setsBetween(from: number, to: number): Promise<SetEntry[]> {
+  return db.sets.where('at').between(from, to, true, false).toArray()
+}
+
+/** Exercise ids you've logged recently, most recent first. */
+export async function recentExerciseIds(days = 60): Promise<string[]> {
+  const since = Date.now() - days * 24 * 60 * 60 * 1000
+  const sets = await db.sets.where('at').aboveOrEqual(since).reverse().toArray()
+  return [...new Set(sets.map((s) => s.exerciseId))]
+}

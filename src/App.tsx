@@ -1,0 +1,76 @@
+import { useState } from 'react'
+import { HashRouter, Navigate, Route, Routes } from 'react-router'
+import { BottomNav } from './components/BottomNav'
+import { MiniPlayer } from './components/MiniPlayer'
+import { AuthProvider, useAuth } from './hooks/useAuth'
+import { RestTimerProvider } from './hooks/useRestTimer'
+import { ToastProvider } from './hooks/useToast'
+import { Account } from './screens/Account'
+import { Home } from './screens/Home'
+import { Library } from './screens/Library'
+import { NewExercise } from './screens/NewExercise'
+import { Summary } from './screens/Summary'
+import { Weight } from './screens/Weight'
+import { Welcome } from './screens/Welcome'
+import { Workout } from './screens/Workout'
+import { WorkoutDetail } from './screens/WorkoutDetail'
+
+const WELCOME_KEY = 'welcome-done'
+
+function Shell() {
+  const { cloud, session } = useAuth()
+  const [welcomeDone, setWelcomeDone] = useState(() => localStorage.getItem(WELCOME_KEY) === '1')
+
+  if (cloud && session === undefined) return null // restoring a saved sign-in
+  if (cloud && !session && !welcomeDone) {
+    return (
+      <Welcome
+        onSkip={() => {
+          localStorage.setItem(WELCOME_KEY, '1')
+          setWelcomeDone(true)
+        }}
+      />
+    )
+  }
+  if (session && !welcomeDone) localStorage.setItem(WELCOME_KEY, '1')
+
+  return (
+    <div className="app">
+      <main className="screen">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/workout" element={<Workout />} />
+          <Route path="/summary" element={<Summary />} />
+          <Route path="/weight" element={<Weight />} />
+          <Route path="/library" element={<Library />} />
+          <Route path="/history/:id" element={<WorkoutDetail />} />
+          <Route path="/exercises/new" element={<NewExercise />} />
+          <Route path="/account" element={<Account />} />
+          {/* Old addresses */}
+          <Route path="/week" element={<Navigate to="/summary" replace />} />
+          <Route path="/history" element={<Navigate to="/library" replace />} />
+          <Route path="/exercises" element={<Navigate to="/library?tab=exercises" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+      <div className="dock">
+        <MiniPlayer />
+        <BottomNav />
+      </div>
+    </div>
+  )
+}
+
+export default function App() {
+  return (
+    <HashRouter>
+      <AuthProvider>
+        <RestTimerProvider>
+          <ToastProvider>
+            <Shell />
+          </ToastProvider>
+        </RestTimerProvider>
+      </AuthProvider>
+    </HashRouter>
+  )
+}
