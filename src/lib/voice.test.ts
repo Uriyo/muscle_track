@@ -55,6 +55,20 @@ describe('voice commands', () => {
     expect(p('hammer curls 14 for 12', [])).toMatchObject({ exerciseId: 'hammer-curl' })
   })
 
+  it('finds the newer library exercises by name, without stealing the old aliases', () => {
+    expect(p('chin ups 10 for 8', [])).toMatchObject({ exerciseId: 'chin-up', reps: 8 })
+    expect(p('pull ups 10 for 8', [])).toMatchObject({ exerciseId: 'pull-up' })
+    expect(p('t bar row 60 for 10', [])).toMatchObject({ exerciseId: 't-bar-row' })
+    expect(p('preacher curls 25 for 10', [])).toMatchObject({ exerciseId: 'preacher-curl' })
+    expect(p('cable curls 20 for 12', [])).toMatchObject({ exerciseId: 'cable-curl' })
+    expect(p('front squat 80 for 5', [])).toMatchObject({ exerciseId: 'front-squat' })
+    expect(p('rdl 100 for 8', [])).toMatchObject({ exerciseId: 'romanian-deadlift' })
+    expect(p('deadlift 140 for 5', [])).toMatchObject({ exerciseId: 'deadlift' })
+    expect(p('leg press 200 for 10', [])).toMatchObject({ exerciseId: 'leg-press' })
+    expect(p('calf raises 40 for 15', [])).toMatchObject({ exerciseId: 'standing-calf-raise' })
+    expect(p('rows 60 for 10', [])).toMatchObject({ exerciseId: 'cable-row' })
+  })
+
   it('body weight, including pounds', () => {
     expect(p('I weighed seventy two point four this morning')).toEqual({ intent: 'log_weight', bodyWeightKg: 72.4 })
     expect(p('body weight 160 pounds')).toEqual({ intent: 'log_weight', bodyWeightKg: 72.5 })

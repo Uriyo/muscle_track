@@ -151,7 +151,8 @@ Copy `.env.example` to `.env`:
     stretching, mobility, pilates, breathwork), counted separately from cardio everywhere: its weekly total and chart,
     a Yoga option on Summary's chart, Home's Today panel and Wrapped. Stored with cardio (`cardio_sessions`).
   - **Home → Today**: protein so far with Snap a meal, and cardio and yoga this week.
-- **Library**: workouts, your plan (training days) and exercises (tap one for its form guide); create your own
+- **Library**: workouts, your plan (training days) and 94 built-in exercises across chest, shoulders, back, arms, core
+  and legs, each with an animated form guide and thumbnail (tap one to open it); create your own
   exercises with main and helper muscles.
 - **Account**: Google sign-in, sync status, dark or light theme.
 

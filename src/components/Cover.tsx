@@ -54,8 +54,6 @@ function artFor(id: string): Art {
 
 /** The lift a starter day is known by, shown while it's still in the day. */
 const SIGNATURE: Record<string, string> = { push: 'bench-press', pull: 'pull-up', legs: 'squat', upper: 'incline-bench-press' }
-/** The moment of the rep shown on a cover (the top of the rep unless that hides the lift). */
-const MOMENT: Record<string, number> = { 'bench-press': 0.3, 'incline-bench-press': 0.3, 'close-grip-bench': 0.35, deadlift: 0, 'back-extension': 0.15 }
 
 function Frame({ art, size, word, children }: { art: Art; size: 'sm' | 'md' | 'lg'; word?: string; children: ReactNode }) {
   return (
@@ -97,7 +95,7 @@ export function DayCover({ id, name, exerciseIds, size = 'sm' }: { id: string; n
   return (
     <Frame art={artFor(id)} size={size} word={name.length <= 7 ? name : undefined}>
       {lift ? (
-        <CoverFigure demoId={lift} t={MOMENT[lift] ?? 1} />
+        <CoverFigure demoId={lift} />
       ) : (
         <svg viewBox="0 0 100 100" className="cover-plate">
           <circle cx="78" cy="22" r="30" />

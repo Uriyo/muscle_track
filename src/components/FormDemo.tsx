@@ -356,7 +356,17 @@ const squareFrameFor = (demo: Demo) => {
 }
 
 /** Which moment of the movement says the most in a tiny picture (default: the end position). */
-const THUMB_T: Record<string, number> = { deadlift: 0, 'back-extension': 0.15, 'bench-press': 0.35, 'close-grip-bench': 0.35, 'incline-bench-press': 0.35 }
+const THUMB_T: Record<string, number> = {
+  deadlift: 0,
+  'back-extension': 0.15,
+  'bench-press': 0.35,
+  'close-grip-bench': 0.35,
+  'incline-bench-press': 0.35,
+  'decline-bench-press': 0.35,
+  'rack-pull': 0,
+  'sumo-deadlift': 0,
+  'pec-deck': 0.5,
+}
 
 /** A small picture of an exercise: its form figure at a telling moment, working muscles lit. */
 export function ExerciseThumb({ exercise, size = 44 }: { exercise: { id: string; primary: readonly RegionId[] }; size?: number }) {
@@ -382,7 +392,7 @@ export function ExerciseThumb({ exercise, size = 44 }: { exercise: { id: string;
 }
 
 /** A white figure for cover art (training days). */
-export function CoverFigure({ demoId, t = 1 }: { demoId: string; t?: number }) {
+export function CoverFigure({ demoId, t = THUMB_T[demoId] ?? 1 }: { demoId: string; t?: number }) {
   const demo = DEMOS[demoId]
   if (!demo) return null
   return (

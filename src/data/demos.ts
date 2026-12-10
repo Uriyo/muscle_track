@@ -1184,7 +1184,7 @@ export const DEMOS: Record<string, Demo> = {
       }),
     ],
     tempo: [1.5, 0.3, 1.1, 0.4],
-    props: [{ kind: 'shape', d: box(80, 46, 120, 168) }, { kind: 'dumbbells', look: 'side' }],
+    props: [{ kind: 'shape', d: box(80, 46, 120, 168) }, { kind: 'dumbbells', look: 'end' }],
     say: ['Open your arms wide, slight bend', 'Hug them back over your chest'],
     cues: [
       'Lie on a flat bench with the dumbbells over your chest, palms facing each other, elbows slightly bent.',
@@ -1755,8 +1755,8 @@ export const DEMOS: Record<string, Demo> = {
   'lying-leg-raise': {
     view: 'side',
     keys: [
-      floorKey({ wrists: [96, 184], ankles: { from: 'hip', angle: 6, reach: 67 }, feetRel: 20 }),
-      floorKey({ wrists: [96, 184], ankles: { from: 'hip', angle: 86, reach: 67 }, feetRel: 20 }),
+      floorKey({ wrists: [110, 184], ankles: { from: 'hip', angle: 6, reach: 67 }, feetRel: 20 }),
+      floorKey({ wrists: [110, 184], ankles: { from: 'hip', angle: 86, reach: 67 }, feetRel: 20 }),
     ],
     bends: { elbows: [-1, -1] },
     tempo: [1.1, 0.3, 1.6, 0.3],
@@ -1770,8 +1770,8 @@ export const DEMOS: Record<string, Demo> = {
   'mountain-climber': {
     view: 'side',
     keys: [
-      { hip: [92.4, 149], torso: 70.4, wrists: [132, 184], hands: -90, ankles: [[96, 176], [27.8, 174.2]], feetRel: [30, -20] },
-      { hip: [92.4, 149], torso: 70.4, wrists: [132, 184], hands: -90, ankles: [[27.8, 174.2], [96, 176]], feetRel: [-20, 30] },
+      { hip: [92.4, 149], torso: 70.4, wrists: [132, 184], hands: -90, ankles: [[98, 170], [27.8, 174.2]], feetRel: [40, -20] },
+      { hip: [92.4, 149], torso: 70.4, wrists: [132, 184], hands: -90, ankles: [[27.8, 174.2], [98, 170]], feetRel: [-20, 40] },
     ],
     tempo: [0.45, 0.05, 0.45, 0.05],
     say: ['Drive a knee to your chest', 'Switch legs'],
@@ -1839,8 +1839,8 @@ export const DEMOS: Record<string, Demo> = {
   'glute-bridge': {
     view: 'side',
     keys: [
-      { hip: [94, 180], torso: -90, ankles: [136, 184], upper: 0.85, wrists: [98, 185] },
-      { hip: [100, 152], torso: -123, head: 33, ankles: [136, 184], upper: 0.85, wrists: [98, 185] },
+      { hip: [94, 180], torso: -90, ankles: [136, 184], upper: 0.85, wrists: [106, 186] },
+      { hip: [100, 152], torso: -123, head: 33, ankles: [136, 184], upper: 0.85, wrists: [106, 186] },
     ],
     bends: { elbows: [-1, -1] },
     tempo: [1.0, 0.6, 1.3, 0.3],
@@ -1854,7 +1854,7 @@ export const DEMOS: Record<string, Demo> = {
   'cable-kickback': {
     view: 'side',
     keys: [
-      { hip: [100, 118], torso: 22, ankles: [[100, 180], [104, 184]], feetRel: [0, null], wrists: [150, 112] },
+      { hip: [100, 118], torso: 22, ankles: [[100, 180], [104, 184]], wrists: [150, 112] },
       { hip: [100, 118], torso: 22, ankles: [[48, 154], [104, 184]], feetRel: [10, null], wrists: [150, 112] },
     ],
     tempo: [0.9, 0.5, 1.3, 0.3],
@@ -1897,7 +1897,8 @@ export const DEMOS: Record<string, Demo> = {
     tempo: [0.9, 0.5, 1.3, 0.3],
     props: [
       { kind: 'shape', d: box(82, 74, 118, 142) },
-      ...FRONT_SEAT,
+      { kind: 'shape', d: box(62, 146, 138, 153) },
+      { kind: 'rod', from: [100, 153], to: [100, 189], w: 6, back: true },
       { kind: 'rod', from: { ref: 'kneeN', at: [-7, -6] }, to: { ref: 'kneeN', at: [-7, 14] }, w: 6 },
       { kind: 'rod', from: { ref: 'kneeF', at: [7, -6] }, to: { ref: 'kneeF', at: [7, 14] }, w: 6 },
     ],
@@ -1981,7 +1982,7 @@ export const DEMOS: Record<string, Demo> = {
     view: 'side',
     keys: [
       { hip: [84, 146], torso: -12, ankles: [152, 144], feetRel: 0, wrists: { from: 'hip', at: [6, 4] } },
-      { hip: [84, 146], torso: -12, ankles: [104, 180], feetRel: 0, wrists: { from: 'hip', at: [6, 4] } },
+      { hip: [84, 146], torso: -12, ankles: [106, 176], feetRel: 0, wrists: { from: 'hip', at: [6, 4] } },
     ],
     tempo: [1.0, 0.4, 1.5, 0.3],
     props: [
