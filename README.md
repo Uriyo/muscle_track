@@ -1,0 +1,95 @@
+# Gym Log
+
+A gym tracker built for logging fast: one tap per set, weekly sets per muscle that add up on their own, a body
+heat map, weight tracking, a weekly summary with an AI coach, gamification, and voice logging.
+Vite + React + TypeScript, installable as a PWA. Local-first: the phone keeps its own copy (IndexedDB) and syncs to
+Supabase in the background when you're signed in.
+
+## Run it
+
+```bash
+npm install
+npm run dev        # http://localhost:5173 (plus a Network URL for a phone on the same Wi-Fi)
+npm test           # unit tests + sync engine tests
+npm run build      # production build in dist/, with service worker and icons
+npm run preview    # serve the build at http://localhost:4173
+```
+
+Install to the home screen, offline use, keeping the screen on and rest notifications all need HTTPS. Over plain
+`http://<your-ip>:5173` logging works, but those features stay off. Host `dist/` on any static HTTPS host.
+
+## Environment
+
+Copy `.env.example` to `.env`:
+
+| Variable | Used by | Notes |
+| --- | --- | --- |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | the app | Publishable key only: it ships in the bundle. Without them the app runs on-device only. |
+| `DB_PASS` | `supabase db push` | Never in the app. |
+| `GEMINI_KEY` | the `coach` Edge Function | Set as a Supabase secret; never in the app. |
+
+## Supabase
+
+- **Schema**: `supabase/migrations/`. Tables `workouts`, `sets`, `custom_exercises`, `body_weights`, `ai_calls`, each
+  with row-level security so a user only ever sees their own rows. Anonymous access is refused. Deletes are soft
+  (`deleted = true`) so other devices learn about them; `updated_at` is set by the server and is the pull cursor.
+  Apply with `supabase db push --db-url "postgresql://postgres:<DB_PASS>@db.<ref>.supabase.co:5432/postgres"`.
+- **Sync** (`src/lib/sync.ts`): every local write marks its row unsynced (or records a delete) and schedules a sync.
+  A sync uploads unsynced rows, then downloads anything changed since the last pull. Rows with unsent local changes
+  aren't overwritten. The first account to sign in on a device adopts the data already there; a different account
+  replaces it. Tested against an in-memory Supabase stand-in in `src/lib/sync.test.ts`.
+- **Google sign-in**: the app uses Supabase OAuth with PKCE (`?code=` in the query string, which the hash router
+  leaves alone). Turn it on once by following **[docs/google-sign-in.md](docs/google-sign-in.md)**: make a Web OAuth
+  client in Google Cloud whose redirect URI is `https://<project-ref>.supabase.co/auth/v1/callback`, paste its ID and
+  secret into Supabase, and list the app's addresses under Supabase's Redirect URLs.
+- **AI coach** (`supabase/functions/coach`, deployed): Gemini runs here so the key never reaches the app. Signed-in users only,
+  60 calls a day each (rows in `ai_calls` can't be deleted, so the limit holds). Model `gemini-3.5-flash-lite` by
+  default (`GEMINI_MODEL` to change). Deploy:
+  ```bash
+  supabase login
+  supabase secrets set --project-ref <ref> GEMINI_KEY=...
+  supabase functions deploy coach --project-ref <ref>
+  ```
+
+## What's in the app
+
+- **Home** (Spotify-style): quick-start tiles, an "Up next" routine with a round start button, today's weigh-in,
+  level and weekly streak, weekly quests, the body glance, badges and recent workouts. A now-playing bar follows you
+  around while a workout is in progress (current exercise and rest countdown).
+- **Logging**: each exercise is pre-filled from last time; the big yellow button logs it. Steppers or tap-to-type to
+  change it. Tap a set to edit, long-press to flip warm-up. Rest timer starts by itself. A toast marks new personal
+  bests (estimated 1-rep max, or reps/seconds for bodyweight and holds).
+- **Voice**: the mic button listens ("bench 80 for 8", "3 sets of 10 at 22.5 on incline", "warm up 40 for 10",
+  "same again", "body weight 72.4"). Common phrasings are parsed on the phone (`src/lib/voice.ts`); anything else
+  goes to the AI coach when signed in. Every voice action can be undone. You can also type commands in the sheet.
+  Chrome's speech recognition may send audio to Google; newer Chrome versions can recognise on the device, and the
+  app asks for that when it's available.
+- **Summary**: Wrapped-style story cards for the week (workouts, volume, top muscles, personal bests, XP), a coach
+  review from Gemini (headline, what went well, what to change, one focus), 8-week charts of sets, volume and
+  workouts, a strength trend per exercise, and the body heat map with sets per muscle.
+- **Gamification** (`src/lib/gamify.ts`), all derived from your history: XP (sets, workouts, personal bests,
+  weigh-ins, quests, badges), levels, a weekly streak (3+ workouts a week), three weekly quests (train 3 times, hit
+  all 11 muscles, and your least-trained part lately, e.g. "Rear delt: 4 sets"), and badges like Rear guard, Long
+  head, Calf week and Ten tonnes.
+- **Weight**: one-tap logging, 7-day average, change and kg-per-week trend, a chart with a tap readout, history.
+- **Library**: workouts and exercises; create your own exercises with main and helper muscles.
+- **Account**: Google sign-in, sync status, dark or light theme.
+
+## How sets are counted
+
+Each working set counts **1** for its main muscle and **½** for helpers. Warm-ups don't count. Weekly target 10–20
+sets per muscle. Status colours are bumper plates: red = 0, yellow = under target, green = on target, blue = over.
+The body map compares each part with its share of its muscle's target (upper chest is on target at about 3.3
+sets a week, quads at 10) and is shaded in one violet ramp, light to dark.
+
+## Layout
+
+```
+src/data/        muscles, exercise library, routines, body-map shapes
+src/db.ts        IndexedDB schema (Dexie), with sync fields
+src/lib/         pure logic (suggest, volume, heat, weight, summary, gamify, voice) and data actions, sync, coach
+src/hooks/       auth, rest timer, speech, toasts, live queries
+src/components/  cards, charts, body map, covers, mini player, voice sheet
+src/screens/     Home, Workout, Summary, Weight, Library, Account, Welcome, WorkoutDetail, NewExercise
+supabase/        migrations, config, coach Edge Function (+ shared prompts)
+```
