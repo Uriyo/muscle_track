@@ -1,4 +1,4 @@
-# Gym Log
+# Muscle Track
 
 A gym tracker built for logging fast: one tap per set, weekly sets per muscle that add up on their own, a body
 heat map, weight tracking, a weekly summary with an AI coach, gamification, and voice logging.
