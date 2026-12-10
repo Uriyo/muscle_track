@@ -27,6 +27,7 @@ Copy `.env.example` to `.env`:
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | the app | Publishable key only: it ships in the bundle. Without them the app runs on-device only. |
 | `DB_PASS` | `supabase db push` | Never in the app. |
 | `GEMINI_KEY` | the `coach` Edge Function | Set as a Supabase secret; never in the app. |
+| `VITE_VAPID_PUBLIC_KEY` | the app (optional) | Push public key. The current one is built in (`src/lib/push.ts`); set this only if you make new keys. |
 
 ## Supabase
 
@@ -53,6 +54,25 @@ Copy `.env.example` to `.env`:
   supabase functions deploy coach --project-ref <ref>
   ```
 
+- **Push notifications** (`supabase/functions/push`, deployed): Web Push with VAPID keys, so notifications reach
+  the phone even when the app is closed. Phones that turn it on (Account → Notifications) are saved in
+  `push_subscriptions`; your choices in `reminder_settings`. A database schedule (pg_cron) calls the function every
+  5 minutes for reminders (training days at your time, a Saturday nudge if you're short of 3 workouts, an optional
+  weigh-in, Wrapped on the 1st) and every 5 seconds for booked rest alerts (`scheduled_pushes`): when a rest starts
+  the app books its end with the server, and cancels it if it shows the alert itself, so you get exactly one,
+  even if Android froze or closed the app. Pushes are encrypted for the phone; the push service can't read them.
+  Set-up for a new project:
+  ```bash
+  # once: make keys (VAPID_KEYS = {"publicKey": JWK, "privateKey": JWK}, P-256) and a random PUSH_CRON_SECRET
+  supabase secrets set --project-ref <ref> VAPID_KEYS='…' PUSH_CRON_SECRET=…
+  supabase functions deploy push --project-ref <ref>
+  SUPABASE_DB_PASSWORD=<DB_PASS> supabase db push --linked
+  # then in the SQL editor, so the schedule can call the function:
+  #   select vault.create_secret('https://<ref>.supabase.co/functions/v1/push', 'push_function_url');
+  #   select vault.create_secret('<PUSH_CRON_SECRET>', 'push_cron_secret');
+  ```
+  Put the public key (base64url of the raw P-256 point) in `VITE_VAPID_PUBLIC_KEY` if it differs from the built-in one.
+
 ## What's in the app
 
 - **Routines**: a four-day starter plan (Push, Pull, Legs, Upper) with sets × reps targets, e.g. bench press 4 × 6–8,
@@ -67,6 +87,16 @@ Copy `.env.example` to `.env`:
 - **Logging**: each exercise is pre-filled from last time; the big yellow button logs it. Steppers or tap-to-type to
   change it. Tap a set to edit, long-press to flip warm-up. Rest timer starts by itself. A toast marks new personal
   bests (estimated 1-rep max, or reps/seconds for bodyweight and holds).
+- **Log from the notification**: when a rest ends with the app in the background, the "Rest over" notification
+  offers the next set ("Log 20 × 8"). Tapping it logs the set without opening the app and starts the next rest.
+  The app plans that set when the rest starts (`src/lib/nextSet.ts`); the button is handled in `public/sw-notify.js`,
+  which asks the open app to log it or, if the app isn't running, saves it straight to the on-device database (it
+  uploads next time). The planned set's id is fixed in advance, so it can never be logged twice. No button once
+  today's target sets are done.
+- **Train what's pale**: tap a muscle on the Summary body map to see the exercises that train it, each with its form
+  guide and an "Add to workout" button (starts a workout if none is running).
+- **App shortcuts**: long-press the installed app's icon for Start workout (resumes, or starts the next day in your
+  rotation), Log weight and Your week.
 - **How to do it**: every built-in exercise has a dropdown with a looping figure showing good form (no videos: it's
   drawn in the app, works offline, and follows the theme). The working muscles are lit in violet, a caption says what
   each half of the rep should feel like, and three cues cover setup, the movement and the usual mistake. It opens by
@@ -81,6 +111,14 @@ Copy `.env.example` to `.env`:
 - **Summary**: Wrapped-style story cards for the week (workouts, volume, top muscles, personal bests, XP), a coach
   review from Gemini (headline, what went well, what to change, one focus), 8-week charts of sets, volume and
   workouts, a strength trend per exercise, and the body heat map with sets per muscle.
+- **Monthly Wrapped** (`src/lib/wrapped.ts`, `src/screens/Wrapped.tsx`): a full-screen story of a month, Spotify
+  Wrapped style. Tap right for the next slide, left to go back, hold to pause; slides move on by themselves. It covers
+  workouts and days trained (with a calendar), total weight lifted ("about as heavy as 4 African elephants"), your top
+  five exercises, the month's body heat map, personal bests, your biggest strength jump, your rhythm (favourite day,
+  time of day, longest run), body weight change, XP and badges, and a training personality (The Record Breaker, Leg
+  Day Loyalist, The Balanced Builder…). The last slide is a card you can share as a 1080 × 1920 image (the phone's
+  share sheet, or saved as a PNG). Open any month from Summary → "Your months, wrapped"; in the first week of a month,
+  Home offers last month's until you've watched it. Worked out on the device from your history.
 - **Gamification** (`src/lib/gamify.ts`), all derived from your history: XP (sets, workouts, personal bests,
   weigh-ins, quests, badges), levels, a weekly streak (3+ workouts a week), three weekly quests (train 3 times, hit
   all 11 muscles, and your least-trained part lately, e.g. "Rear delt: 4 sets"), and badges like Rear guard, Long

@@ -19,9 +19,33 @@ export default defineConfig({
         start_url: '.',
         background_color: '#0e1012',
         theme_color: '#0e1012',
+        // Long-press the app icon (handled in App.tsx, ShortcutHandler).
+        shortcuts: [
+          {
+            name: 'Start next workout',
+            short_name: 'Start workout',
+            description: 'Resume your workout or start the next day in your rotation',
+            url: './?go=start',
+            icons: [{ src: 'shortcuts/start.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: "Log today's weight",
+            short_name: 'Log weight',
+            url: './?go=weight',
+            icons: [{ src: 'shortcuts/weight.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: 'Your week',
+            short_name: 'Your week',
+            url: './?go=week',
+            icons: [{ src: 'shortcuts/week.png', sizes: '192x192', type: 'image/png' }],
+          },
+        ],
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        // Buttons on the rest-timer notification.
+        importScripts: ['sw-notify.js'],
       },
     }),
   ],

@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useNow } from '../hooks/useData'
 import { syncNow } from '../lib/sync'
 import { getTheme, setTheme, type Theme } from '../lib/theme'
+import { PushSettings } from '../components/PushSettings'
 
 function ago(ms: number): string {
   const s = Math.round(ms / 1000)
@@ -97,6 +98,8 @@ export function Account() {
           </div>
         </div>
       </section>
+
+      <PushSettings />
 
       {session && (
         <button type="button" className="secondary-btn block" onClick={() => void signOut()}>

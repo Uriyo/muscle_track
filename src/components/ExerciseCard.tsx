@@ -61,7 +61,7 @@ export function ExerciseCard({ workoutId, exercise, sets, expanded, onExpand, ta
     const before = bestScore(earlier, exercise)
     const today = bestScore(sets, exercise) ?? 0
     await logSet(workoutId, exercise.id, values)
-    rest.start(values.warmup ? 60 : exercise.restSec, exercise.name)
+    rest.start(values.warmup ? 60 : exercise.restSec, exercise.name, { workoutId, exerciseId: exercise.id })
     if (!values.warmup && before !== undefined && setScore(exercise, values.weight, values.reps) > Math.max(before, today) + 1e-9) {
       navigator.vibrate?.([40, 60, 40, 60, 120])
       toast({ text: `New best: ${exercise.name} ${formatSet(exercise, values.weight, values.reps)}`, tone: 'record' })

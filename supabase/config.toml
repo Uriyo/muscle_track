@@ -398,3 +398,6 @@ s3_secret_key = "env(S3_SECRET_KEY)"
 # AI coach. The function checks the user's session itself (works with the new publishable keys).
 [functions.coach]
 verify_jwt = false
+
+[functions.push]
+verify_jwt = false

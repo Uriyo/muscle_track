@@ -42,7 +42,7 @@ interface Options {
   exercises: Map<string, Exercise>
   /** The exercise open on the workout screen. */
   focusExerciseId?: string
-  startRest?: (seconds: number, label: string) => void
+  startRest?: (seconds: number, label: string, context?: { workoutId: number; exerciseId: string }) => void
 }
 
 export async function runVoiceCommand(cmd: ParsedCommand, { exercises, focusExerciseId, startRest }: Options): Promise<VoiceResult> {
@@ -92,7 +92,7 @@ export async function runVoiceCommand(cmd: ParsedCommand, { exercises, focusExer
   const count = cmd.sets ?? 1
   const ids: number[] = []
   for (let i = 0; i < count; i++) ids.push(await logSet(workoutId, ex.id, values))
-  startRest?.(values.warmup ? 60 : ex.restSec, ex.name)
+  startRest?.(values.warmup ? 60 : ex.restSec, ex.name, { workoutId, exerciseId: ex.id })
 
   const what = `${ex.name} ${formatSet(ex, values.weight, values.reps)}${count > 1 ? `, ${count} sets` : ''}${values.warmup ? ' (warm-up)' : ''}`
   return {

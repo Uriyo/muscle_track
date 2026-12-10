@@ -6,6 +6,7 @@ import { BodyFigures } from '../components/BodyMap'
 import { Cover, coverFor, type CoverKind } from '../components/Cover'
 import { VoiceButton } from '../components/Voice'
 import { WeightLogger } from '../components/WeightLogger'
+import { WrappedBanner } from '../components/WrappedEntry'
 import { MUSCLES, volumeStatus } from '../data/muscles'
 import { nextRoutineId, routineName, type RoutineId } from '../data/routines'
 import { db } from '../db'
@@ -87,6 +88,8 @@ export function Home() {
           </button>
         ))}
       </div>
+
+      <WrappedBanner now={now} />
 
       {active ? (
         <Link to="/workout" className="up-next live">

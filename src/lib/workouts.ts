@@ -1,6 +1,6 @@
 import Dexie from 'dexie'
 import { db, newUid, type SetEntry, type Workout } from '../db'
-import type { RoutineId } from '../data/routines'
+import { nextRoutineId, type RoutineId } from '../data/routines'
 import { getRoutine } from './routines'
 import type { SetValues } from './suggest'
 import { recordDeletion, requestSync } from './sync'
@@ -31,6 +31,13 @@ export async function startWorkout(routineId?: RoutineId): Promise<number> {
   const id = await db.workouts.add({ uid: newUid(), startedAt: Date.now(), routineId, exerciseIds, ...changed() })
   requestSync()
   return id
+}
+
+/** Resumes the workout in progress, or starts the next day in your rotation. */
+export async function startNextWorkout(): Promise<number> {
+  const active = await getActiveWorkout()
+  if (active) return active.id
+  return startWorkout(nextRoutineId(await lastFinishedRoutine()))
 }
 
 /** Finishes the workout. An empty workout is discarded instead. Returns false if discarded. */
@@ -87,9 +94,10 @@ export async function removeExerciseFromWorkout(workoutId: number, exerciseId: s
   requestSync()
 }
 
-export async function logSet(workoutId: number, exerciseId: string, v: SetValues): Promise<number> {
+/** `uid` lets a caller fix the set's id in advance (a notification's planned set), so it's logged once. */
+export async function logSet(workoutId: number, exerciseId: string, v: SetValues, uid = newUid()): Promise<number> {
   const id = await db.sets.add({
-    uid: newUid(),
+    uid,
     workoutId,
     exerciseId,
     weight: v.weight,

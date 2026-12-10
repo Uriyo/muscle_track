@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { BodyMap } from '../components/BodyMap'
 import { ColumnChart } from '../components/ColumnChart'
 import { MuscleBars } from '../components/MuscleVolume'
+import { WrappedShelf } from '../components/WrappedEntry'
 import { WeightChart, type ChartPoint } from '../components/WeightChart'
 import type { Exercise } from '../data/exercises'
 import { MUSCLES, WEEKLY_TARGET } from '../data/muscles'
@@ -52,6 +53,7 @@ export function Summary() {
       {history && (
         <>
           <Stories history={history} exercises={exercises} weekStart={weekStart} now={now} />
+          <WrappedShelf workouts={history.workouts} now={now} />
           <CoachCard history={history} exercises={exercises} weekStart={weekStart} now={now} />
           <WeeklyCharts history={history} exercises={exercises} weekStart={weekStart} />
           <StrengthTrend history={history} exercises={exercises} />

@@ -47,3 +47,44 @@ export function formatClock(totalSec: number): string {
 export function formatDay(ts: number): string {
   return new Date(ts).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
 }
+
+// ---------- Months (for Wrapped) ----------
+
+/** The 1st of the month containing `ts`, 00:00 local time. */
+export function startOfMonth(ts: number): number {
+  const d = new Date(ts)
+  return new Date(d.getFullYear(), d.getMonth(), 1).getTime()
+}
+
+/** The 1st of the month `offset` months away. */
+export function shiftMonth(monthStart: number, offset: number): number {
+  const d = new Date(monthStart)
+  return new Date(d.getFullYear(), d.getMonth() + offset, 1).getTime()
+}
+
+export function daysInMonth(monthStart: number): number {
+  const d = new Date(monthStart)
+  return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
+}
+
+/** "2026-12", used in addresses. */
+export function monthKey(monthStart: number): string {
+  const d = new Date(monthStart)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
+/** The month start for "2026-12", or undefined if it isn't one. */
+export function monthFromKey(key: string | undefined): number | undefined {
+  const m = key?.match(/^(\d{4})-(\d{2})$/)
+  if (!m) return undefined
+  const month = Number(m[2])
+  if (month < 1 || month > 12) return undefined
+  return new Date(Number(m[1]), month - 1, 1).getTime()
+}
+
+/** "December" or, outside the current year, "December 2025". */
+export function monthName(monthStart: number, now = Date.now(), withYear = false): string {
+  const d = new Date(monthStart)
+  const sameYear = d.getFullYear() === new Date(now).getFullYear()
+  return d.toLocaleDateString('en-GB', { month: 'long', ...(withYear || !sameYear ? { year: 'numeric' } : {}) })
+}

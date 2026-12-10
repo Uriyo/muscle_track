@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { ExerciseCard } from '../components/ExerciseCard'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { VoiceButton } from '../components/Voice'
@@ -24,7 +24,9 @@ export function Workout() {
     [workout?.id],
   )
   const now = useNow(1000)
-  const [focusId, setFocusId] = useState<string | null>(null)
+  const location = useLocation()
+  // Arriving from "Add to workout" on the body map opens that exercise.
+  const [focusId, setFocusId] = useState<string | null>(() => (location.state as { focus?: string } | null)?.focus ?? null)
   const [picking, setPicking] = useState(false)
   const [confirmFinish, setConfirmFinish] = useState(false)
   // Set while finishing/discarding, so the "no active workout" redirect doesn't override where we're going.

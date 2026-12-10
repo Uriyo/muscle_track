@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { BACK, FRONT, MIRROR, VIEWBOX, type BodyPartKey, type BodyShape } from '../data/bodyMap'
 import { formatSetCount } from '../lib/format'
 import { HEAT_LABELS, type HeatLevel, type PartHeat } from '../lib/heat'
+import { TrainPart } from './TrainPart'
 
 interface Props {
   heat: Map<BodyPartKey, PartHeat>
@@ -43,9 +44,10 @@ export function BodyMap({ heat, period }: Props) {
               this part.
             </p>
             <p className="body-readout-hint">{sel.hint}</p>
+            <TrainPart part={sel.part} name={sel.name} />
           </>
         ) : (
-          <p className="body-readout-line">Tap a muscle to see how many sets it got.</p>
+          <p className="body-readout-line">Tap a muscle to see its sets and the exercises that train it.</p>
         )}
       </div>
     </section>

@@ -1,10 +1,11 @@
-import { lazy, Suspense, useState } from 'react'
-import { HashRouter, Navigate, Route, Routes } from 'react-router'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { HashRouter, Navigate, Route, Routes, useNavigate } from 'react-router'
 import { BottomNav } from './components/BottomNav'
 import { MiniPlayer } from './components/MiniPlayer'
 import { AuthProvider, useAuth } from './hooks/useAuth'
 import { RestTimerProvider } from './hooks/useRestTimer'
 import { ToastProvider } from './hooks/useToast'
+import { startNextWorkout } from './lib/workouts'
 import { Account } from './screens/Account'
 import { Home } from './screens/Home'
 import { Library } from './screens/Library'
@@ -14,12 +15,29 @@ import { Summary } from './screens/Summary'
 import { Weight } from './screens/Weight'
 import { Welcome } from './screens/Welcome'
 import { Workout } from './screens/Workout'
+import { Wrapped } from './screens/Wrapped'
 import { WorkoutDetail } from './screens/WorkoutDetail'
 
 // Development only: a sheet of every form demo, for checking the drawings. Not in production builds.
 const DemoSheet = import.meta.env.DEV ? lazy(() => import('./screens/DemoSheet')) : null
 
 const WELCOME_KEY = 'welcome-done'
+
+/** Home-screen shortcuts open the app with ?go=…: act on it once, then tidy the address. */
+function ShortcutHandler() {
+  const navigate = useNavigate()
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    const go = url.searchParams.get('go')
+    if (!go) return
+    url.searchParams.delete('go')
+    window.history.replaceState(null, '', url.pathname + url.search + url.hash)
+    if (go === 'start') void startNextWorkout().then(() => navigate('/workout'))
+    else if (go === 'weight') navigate('/weight')
+    else if (go === 'week') navigate('/summary')
+  }, [navigate])
+  return null
+}
 
 function Shell() {
   const { cloud, session } = useAuth()
@@ -40,6 +58,7 @@ function Shell() {
 
   return (
     <div className="app">
+      <ShortcutHandler />
       <main className="screen">
         <Routes>
           <Route path="/" element={<Home />} />
@@ -51,6 +70,7 @@ function Shell() {
           <Route path="/exercises/new" element={<NewExercise />} />
           <Route path="/account" element={<Account />} />
           <Route path="/routines/:id" element={<RoutineEditor />} />
+          <Route path="/wrapped/:month" element={<Wrapped />} />
           <Route path="/routines" element={<Navigate to="/library?tab=routines" replace />} />
           {DemoSheet && (
             <Route

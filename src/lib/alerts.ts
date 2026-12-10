@@ -1,5 +1,7 @@
 // Rest-timer alerts: vibration, a short beep, and a notification if the app is in the background.
 
+import type { NextSet } from './nextSet'
+
 let audio: AudioContext | null = null
 
 /** Call from a tap so the browser allows sound later. */
@@ -45,15 +47,26 @@ export async function requestNotificationPermission(): Promise<void> {
   }
 }
 
-async function notify(title: string, body: string): Promise<void> {
+/** Notification options Chrome supports that TypeScript's DOM types leave out. */
+type RichNotification = NotificationOptions & { actions?: { action: string; title: string }[]; renotify?: boolean }
+
+async function notify(title: string, body: string, next?: NextSet): Promise<void> {
   if (!('Notification' in window) || Notification.permission !== 'granted') return
   if (document.visibilityState === 'visible') return
   const reg = await navigator.serviceWorker?.getRegistration()
-  await reg?.showNotification(title, { body, tag: 'rest-timer', icon: 'pwa-192x192.png' })
+  const options: RichNotification = {
+    body,
+    tag: 'rest-timer',
+    renotify: true,
+    icon: 'pwa-192x192.png',
+    // The button is handled in public/sw-notify.js.
+    ...(next ? { data: { next }, actions: [{ action: 'log', title: `Log ${next.set}` }] } : {}),
+  }
+  await reg?.showNotification(title, options)
 }
 
-export function restOverAlert(exerciseName: string): void {
+export function restOverAlert(exerciseName: string, next?: NextSet): void {
   navigator.vibrate?.([250, 120, 250, 120, 400])
   beep()
-  void notify('Rest over', `Next set: ${exerciseName}`).catch(() => {})
+  void notify('Rest over', next ? `Next: ${next.name} ${next.set}` : `Next set: ${exerciseName}`, next).catch(() => {})
 }
