@@ -2,7 +2,7 @@
 
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, newUid, type CardioEntry, type CardioType } from '../db'
-import { CARDIO_NAME, CARDIO_TYPES } from '../data/cardio'
+import { CARDIO_GROUPS, CARDIO_NAME, CARDIO_TYPES, GROUP_OF, type CardioGroup } from '../data/cardio'
 
 export { CARDIO_NAME, CARDIO_TYPES }
 import { recordDeletion, requestSync } from './sync'
@@ -59,9 +59,9 @@ export interface CardioTotals {
   km: number
 }
 
-/** Totals for sessions starting in [from, to). */
-export function cardioTotals(list: CardioEntry[], from: number, to: number): CardioTotals {
-  const inRange = list.filter((c) => c.at >= from && c.at < to)
+/** Totals for sessions starting in [from, to), for the given groups (default: cardio and sport, not yoga). */
+export function cardioTotals(list: CardioEntry[], from: number, to: number, groups: CardioGroup[] = CARDIO_GROUPS): CardioTotals {
+  const inRange = list.filter((c) => c.at >= from && c.at < to && groups.includes(GROUP_OF[c.type] ?? 'sport'))
   return {
     sessions: inRange.length,
     minutes: Math.round(inRange.reduce((n, c) => n + c.minutes, 0)),
@@ -69,7 +69,8 @@ export function cardioTotals(list: CardioEntry[], from: number, to: number): Car
   }
 }
 
-export const weekCardio = (list: CardioEntry[], weekStart: number) => cardioTotals(list, weekStart, endOfWeek(weekStart))
+export const weekCardio = (list: CardioEntry[], weekStart: number, groups: CardioGroup[] = CARDIO_GROUPS) =>
+  cardioTotals(list, weekStart, endOfWeek(weekStart), groups)
 
 /** "1 h 5 min" / "45 min" */
 export function formatMinutes(min: number): string {

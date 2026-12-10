@@ -78,6 +78,16 @@ export type CardioType =
   | 'yoga'
   | 'dance'
   | 'other'
+  | 'hatha'
+  | 'vinyasa'
+  | 'power-yoga'
+  | 'yin'
+  | 'ashtanga'
+  | 'hot-yoga'
+  | 'stretching'
+  | 'mobility'
+  | 'pilates'
+  | 'breathwork'
 
 export interface CardioEntry {
   id: number

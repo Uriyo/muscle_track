@@ -145,7 +145,7 @@ export function Workout() {
             Add exercise
           </button>
           <button type="button" className="secondary-btn block" onClick={() => setAddingCardio(true)}>
-            Add cardio
+            Add cardio or yoga
           </button>
         </div>
         {plan && (

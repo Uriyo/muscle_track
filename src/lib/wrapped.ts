@@ -5,7 +5,7 @@ import type { BodyPartKey } from '../data/bodyMap'
 import type { Exercise } from '../data/exercises'
 import { MUSCLES } from '../data/muscles'
 import type { CardioEntry, MealEntry, SetEntry, WeightEntry, Workout } from '../db'
-import { CARDIO_NAME } from '../data/cardio'
+import { CARDIO_NAME, GROUP_OF } from '../data/cardio'
 import { DEFAULT_G_PER_KG, proteinTarget } from './protein'
 import { formatSet } from './format'
 import { personalBests, progress } from './gamify'
@@ -83,6 +83,8 @@ export interface MonthWrapped {
   lastMonth: { workouts: number; volumeKg: number } | null
   /** Cardio and sport. */
   active: { sessions: number; minutes: number; km: number; top: string | null } | null
+  /** Yoga and mobility. */
+  yoga: { sessions: number; minutes: number; top: string | null } | null
   /** Days with food logged, and how many reached the protein target. */
   protein: { daysLogged: number; daysOnTarget: number; average: number } | null
   personality: Personality
@@ -254,18 +256,26 @@ export function monthWrapped({ workouts, sets, weights, exercises, monthStart, n
     sets.filter((s) => s.at >= prevStart && s.at < start).reduce((sum, s) => sum + setVolume(exercises.get(s.exerciseId), s), 0),
   )
 
-  // Cardio and sport
-  const monthCardio = cardio.filter((c) => inMonth(c.at))
-  const byType = new Map<string, number>()
-  for (const c of monthCardio) byType.set(c.type, (byType.get(c.type) ?? 0) + c.minutes)
-  const topType = [...byType].sort((a, b) => b[1] - a[1])[0]?.[0]
+  // Cardio and sport, and yoga on its own
+  const topOf = (list: CardioEntry[]) => {
+    const byType = new Map<string, number>()
+    for (const c of list) byType.set(c.type, (byType.get(c.type) ?? 0) + c.minutes)
+    const top = [...byType].sort((a, b) => b[1] - a[1])[0]?.[0]
+    return top ? CARDIO_NAME[top as keyof typeof CARDIO_NAME] : null
+  }
+  const monthAll = cardio.filter((c) => inMonth(c.at))
+  const monthYoga = monthAll.filter((c) => GROUP_OF[c.type] === 'yoga')
+  const monthCardio = monthAll.filter((c) => GROUP_OF[c.type] !== 'yoga')
   const active = monthCardio.length
     ? {
         sessions: monthCardio.length,
         minutes: Math.round(monthCardio.reduce((n, c) => n + c.minutes, 0)),
         km: Math.round(monthCardio.reduce((n, c) => n + (c.distanceKm ?? 0), 0) * 10) / 10,
-        top: topType ? CARDIO_NAME[topType as keyof typeof CARDIO_NAME] : null,
+        top: topOf(monthCardio),
       }
+    : null
+  const yoga = monthYoga.length
+    ? { sessions: monthYoga.length, minutes: Math.round(monthYoga.reduce((n, c) => n + c.minutes, 0)), top: topOf(monthYoga) }
     : null
 
   // Protein: each day against the target for your body weight at the time
@@ -313,6 +323,7 @@ export function monthWrapped({ workouts, sets, weights, exercises, monthStart, n
     badges,
     lastMonth: prevWorkouts.length ? { workouts: prevWorkouts.length, volumeKg: prevVolume } : null,
     active,
+    yoga,
     protein,
   }
   return { ...base, personality: personalityFor(base, timeIdx, timeCount) }

@@ -123,7 +123,7 @@ Copy `.env.example` to `.env`:
   weigh-ins, quests, badges), levels, a weekly streak (3+ workouts a week), three weekly quests (train 3 times, hit
   all 11 muscles, and your least-trained part lately, e.g. "Rear delt: 4 sets"), and badges like Rear guard, Long
   head, Calf week and Ten tonnes.
-- **Body** (tab): Weight, Food and Cardio.
+- **Body** (tab): Weight, Food, Cardio and Yoga.
   - **Weight**: one-tap logging, 7-day average, change and kg-per-week trend, a chart with a tap readout, history.
   - **Food (protein)**: a daily target from your body weight (1.8 g per kg by default, adjustable), quick +10/+20/+30 g
     buttons, add by hand, and **Snap a meal**: the photo is shrunk on the phone (768 px JPEG) and sent through the
@@ -134,7 +134,10 @@ Copy `.env.example` to `.env`:
     cricket, football, tennis, table tennis, basketball, volleyball, yoga, dance), with minutes and, where it makes
     sense, distance and pace. Log it on its own or inside a workout ("Add cardio"); a workout with only cardio is kept.
     Shows up in this week's total, an 8-week chart (also on Summary) and Monthly Wrapped ("Beyond the weights").
-  - **Home → Today**: protein so far with Snap a meal, and cardio this week.
+  - **Yoga**: its own section for yoga & mobility (yoga, hatha, vinyasa, power yoga, yin, ashtanga, hot yoga,
+    stretching, mobility, pilates, breathwork), counted separately from cardio everywhere: its weekly total and chart,
+    a Yoga option on Summary's chart, Home's Today panel and Wrapped. Stored with cardio (`cardio_sessions`).
+  - **Home → Today**: protein so far with Snap a meal, and cardio and yoga this week.
 - **Library**: workouts, routines (your training days) and exercises (tap one for its form guide); create your own
   exercises with main and helper muscles.
 - **Account**: Google sign-in, sync status, dark or light theme.

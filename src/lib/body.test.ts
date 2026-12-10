@@ -78,6 +78,17 @@ describe('cardio', () => {
     expect(pace(25, 4.2)).toBe('5:57 /km')
     expect(pace(30)).toBeNull()
   })
+  it('counts yoga on its own, not as cardio', async () => {
+    const { YOGA_GROUPS } = await import('../data/cardio')
+    const withYoga = [...list, cardio('vinyasa', 8, 45), cardio('stretching', 8, 10)]
+    expect(cardioTotals(withYoga, at(7, 0), at(14, 0))).toEqual({ sessions: 2, minutes: 85, km: 4.2 })
+    expect(cardioTotals(withYoga, at(7, 0), at(14, 0), YOGA_GROUPS)).toEqual({ sessions: 2, minutes: 55, km: 0 })
+  })
+  it('has a yoga & mobility group', () => {
+    const yoga = CARDIO_TYPES.filter((t) => t.group === 'yoga').map((t) => t.name)
+    expect(yoga).toEqual(['Yoga', 'Hatha', 'Vinyasa', 'Power yoga', 'Yin', 'Ashtanga', 'Hot yoga', 'Stretching', 'Mobility', 'Pilates', 'Breathwork'])
+    expect(CARDIO_TYPES.filter((t) => t.group === 'yoga').every((t) => !t.distance)).toBe(true)
+  })
   it('includes sports, and offers distance only where it makes sense', () => {
     const byId = new Map(CARDIO_TYPES.map((t) => [t.id, t]))
     for (const id of ['badminton', 'cricket', 'football'] as const) expect(byId.get(id)).toMatchObject({ group: 'sport', distance: false })
@@ -97,16 +108,18 @@ describe('wrapped: beyond the weights', () => {
       exercises,
       monthStart: startOfMonth(now),
       now,
-      cardio: [cardio('badminton', 3, 60), cardio('badminton', 10, 75), cardio('run', 12, 30, 5)],
+      cardio: [cardio('badminton', 3, 60), cardio('badminton', 10, 75), cardio('run', 12, 30, 5), cardio('vinyasa', 14, 45), cardio('yin', 15, 30), cardio('vinyasa', 16, 40)],
       meals: [meal(3, 80), meal(3, 60), meal(4, 90), meal(5, 135)],
     })
     expect(w.active).toEqual({ sessions: 3, minutes: 165, km: 5, top: 'Badminton' })
+    expect(w.yoga).toEqual({ sessions: 3, minutes: 115, top: 'Vinyasa' })
     // target for 72.4 kg is 130 g: Dec 3 (140) and Dec 5 (135) hit it, Dec 4 (90) didn't
     expect(w.protein).toEqual({ daysLogged: 3, daysOnTarget: 2, average: 122 })
   })
   it('leaves them out when nothing was logged', () => {
     const w = monthWrapped({ workouts: [], sets: [], weights, exercises, monthStart: startOfMonth(now), now })
     expect(w.active).toBeNull()
+    expect(w.yoga).toBeNull()
     expect(w.protein).toBeNull()
   })
 })

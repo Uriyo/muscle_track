@@ -1,16 +1,22 @@
 import { useState } from 'react'
 import type { CardioType } from '../db'
 import { useToast } from '../hooks/useToast'
+import { GROUP_NAME, type CardioGroup } from '../data/cardio'
 import { CARDIO_NAME, CARDIO_TYPES, formatMinutes, logCardio } from '../lib/cardio'
 import { Sheet } from './Sheet'
 import { Stepper } from './Stepper'
 
 const DAY = 24 * 3600_000
 
-/** Log a cardio session. Inside a workout it's attached to it (a treadmill finisher). */
-export function CardioSheet({ workoutUid, onClose }: { workoutUid?: string; onClose: () => void }) {
+const ALL: CardioGroup[] = ['cardio', 'sport', 'yoga']
+
+/**
+ * Log cardio, a sport or a yoga session. `groups` limits the choices (the Yoga section only offers yoga).
+ * Inside a workout it's attached to it (a treadmill finisher, a stretch at the end).
+ */
+export function CardioSheet({ workoutUid, groups = ALL, onClose }: { workoutUid?: string; groups?: CardioGroup[]; onClose: () => void }) {
   const toast = useToast()
-  const [type, setType] = useState<CardioType>('walk')
+  const [type, setType] = useState<CardioType>(() => CARDIO_TYPES.find((t) => t.group === groups[0])!.id)
   const [minutes, setMinutes] = useState(20)
   const [km, setKm] = useState(0)
   const [when, setWhen] = useState<'today' | 'yesterday'>('today')
@@ -29,12 +35,12 @@ export function CardioSheet({ workoutUid, onClose }: { workoutUid?: string; onCl
   }
 
   return (
-    <Sheet label="Log cardio" onClose={onClose} className="form-sheet">
-      <h2 className="sheet-title">Log cardio or a sport</h2>
-      {(['cardio', 'sport'] as const).map((group) => (
+    <Sheet label={sheetTitle(groups)} onClose={onClose} className="form-sheet">
+      <h2 className="sheet-title">{sheetTitle(groups)}</h2>
+      {groups.map((group) => (
         <div key={group} className="chip-group">
-          <p className="chip-group-title">{group === 'cardio' ? 'Cardio' : 'Sports'}</p>
-          <div className="pills" role="group" aria-label={group === 'cardio' ? 'Cardio' : 'Sports'}>
+          {groups.length > 1 && <p className="chip-group-title">{GROUP_NAME[group]}</p>}
+          <div className="pills" role="group" aria-label={GROUP_NAME[group]}>
             {CARDIO_TYPES.filter((t) => t.group === group).map((t) => (
               <button key={t.id} type="button" className="pill" aria-pressed={type === t.id} onClick={() => setType(t.id)}>
                 {t.name}
@@ -70,4 +76,10 @@ export function CardioSheet({ workoutUid, onClose }: { workoutUid?: string; onCl
       </button>
     </Sheet>
   )
+}
+
+function sheetTitle(groups: CardioGroup[]): string {
+  if (groups.length === 1 && groups[0] === 'yoga') return 'Log yoga'
+  if (!groups.includes('yoga')) return 'Log cardio or a sport'
+  return 'Log cardio, a sport or yoga'
 }

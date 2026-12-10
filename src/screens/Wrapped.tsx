@@ -333,8 +333,9 @@ function buildSlides(w: MonthWrapped): Slide[] {
     })
   }
 
-  if (w.active || w.protein) {
+  if (w.active || w.yoga || w.protein) {
     const a = w.active
+    const y = w.yoga
     const p = w.protein
     slides.push({
       key: 'beyond',
@@ -364,8 +365,17 @@ function buildSlides(w: MonthWrapped): Slide[] {
               )}
             </>
           )}
+          {y && (
+            <In i={a ? 4 : 1}>
+              <p className="w-sub">Yoga</p>
+              <p className="w-line">
+                {formatMinutes(y.minutes)} over {y.sessions} {y.sessions === 1 ? 'session' : 'sessions'}
+                {y.top && y.top !== 'Yoga' ? `, mostly ${y.top.toLowerCase()}` : ''}.
+              </p>
+            </In>
+          )}
           {p && (
-            <In i={4}>
+            <In i={5}>
               <p className="w-sub">Protein</p>
               <p className="w-line">
                 {p.daysLogged === 1

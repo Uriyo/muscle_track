@@ -5,6 +5,7 @@ import { ColumnChart } from '../components/ColumnChart'
 import { ManualMeal, MealSnap, ProteinBar, QuickProtein } from '../components/Meals'
 import { Stepper } from '../components/Stepper'
 import { useNow } from '../hooks/useData'
+import { CARDIO_GROUPS, GROUP_OF, YOGA_GROUPS } from '../data/cardio'
 import { CARDIO_NAME, cardioTotals, deleteCardio, formatMinutes, pace, useCardio, weekCardio } from '../lib/cardio'
 import { deleteMeal, getGramsPerKg, proteinTarget, setGramsPerKg, useMealsOn, useProteinByDay } from '../lib/food'
 import { recentWeeks } from '../lib/summary'
@@ -13,18 +14,19 @@ import { dayKey, dayStart } from '../lib/weight'
 import { useWeights } from '../lib/weightLog'
 import { WeightPanel } from './Weight'
 
-type Tab = 'weight' | 'food' | 'cardio'
+type Tab = 'weight' | 'food' | 'cardio' | 'yoga'
 const TABS: { id: Tab; name: string }[] = [
   { id: 'weight', name: 'Weight' },
   { id: 'food', name: 'Food' },
   { id: 'cardio', name: 'Cardio' },
+  { id: 'yoga', name: 'Yoga' },
 ]
 
-/** Body: weight, food (protein) and cardio. */
+/** Body: weight, food (protein), cardio (and sport) and yoga. */
 export function Body() {
   const [params, setParams] = useSearchParams()
   const asked = params.get('tab')
-  const tab: Tab = asked === 'food' || asked === 'cardio' ? asked : 'weight'
+  const tab: Tab = asked === 'food' || asked === 'cardio' || asked === 'yoga' ? asked : 'weight'
   return (
     <div className="screen-pad body-screen">
       <div className="screen-glow" style={{ ['--glow' as string]: '#1d5865' }} />
@@ -36,7 +38,7 @@ export function Body() {
           </button>
         ))}
       </div>
-      {tab === 'weight' ? <WeightPanel /> : tab === 'food' ? <FoodPanel /> : <CardioPanel />}
+      {tab === 'weight' ? <WeightPanel /> : tab === 'food' ? <FoodPanel /> : <ActivityPanel kind={tab} />}
     </div>
   )
 }
@@ -146,18 +148,37 @@ function FoodPanel() {
   )
 }
 
-function CardioPanel() {
+const ACTIVITY = {
+  cardio: {
+    groups: CARDIO_GROUPS,
+    label: 'Cardio',
+    log: 'Log cardio or a sport',
+    empty: 'Runs, rides, badminton, cricket, football: everything active counts. Log one after your next session.',
+  },
+  yoga: {
+    groups: YOGA_GROUPS,
+    label: 'Yoga',
+    log: 'Log yoga',
+    empty: 'Yoga, stretching, mobility, pilates and breathwork go here. Ten minutes of stretching after a workout counts too.',
+  },
+} as const
+
+/** Body → Cardio (cardio and sport) or Body → Yoga (yoga and mobility). */
+function ActivityPanel({ kind }: { kind: 'cardio' | 'yoga' }) {
   const now = useNow(60_000)
-  const list = useCardio()
+  const all = useCardio()
   const [logging, setLogging] = useState(false)
-  if (!list) return null
+  const cfg = ACTIVITY[kind]
+  if (!all) return null
+  const groups = [...cfg.groups]
+  const list = all.filter((c) => groups.includes(GROUP_OF[c.type] ?? 'sport'))
   const thisWeek = startOfWeek(now)
-  const week = weekCardio(list, thisWeek)
-  const weeks = recentWeeks(thisWeek, 8).map((start) => ({ start, ...cardioTotals(list, start, start + 7 * 24 * 3600_000) }))
+  const week = weekCardio(list, thisWeek, groups)
+  const weeks = recentWeeks(thisWeek, 8).map((start) => ({ start, ...cardioTotals(list, start, start + 7 * 24 * 3600_000, groups) }))
 
   return (
     <div className="cardio-panel">
-      <section className="panel cardio-week" aria-label="Cardio this week">
+      <section className="panel cardio-week" aria-label={`${cfg.label} this week`}>
         <p className="cardio-week-value">
           <span className="num">{formatMinutes(week.minutes)}</span>
         </p>
@@ -166,13 +187,13 @@ function CardioPanel() {
           {week.km ? `, ${week.km} km` : ''}
         </p>
         <button type="button" className="primary-btn block" onClick={() => setLogging(true)}>
-          Log cardio or a sport
+          {cfg.log}
         </button>
       </section>
 
       {list.length > 0 && (
         <>
-          <section className="panel chart-panel" aria-label="Cardio minutes, last 8 weeks">
+          <section className="panel chart-panel" aria-label={`${cfg.label} minutes, last 8 weeks`}>
             <h2 className="panel-title">Last 8 weeks</h2>
             <ColumnChart
               data={weeks.map((w) => ({
@@ -210,8 +231,8 @@ function CardioPanel() {
           </ul>
         </>
       )}
-      {list.length === 0 && <p className="empty">Runs, rides, badminton, cricket, football: everything active counts. Log one after your next session.</p>}
-      {logging && <CardioSheet onClose={() => setLogging(false)} />}
+      {list.length === 0 && <p className="empty">{cfg.empty}</p>}
+      {logging && <CardioSheet groups={groups} onClose={() => setLogging(false)} />}
     </div>
   )
 }

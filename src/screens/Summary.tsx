@@ -11,6 +11,7 @@ import { useAuth } from '../hooks/useAuth'
 import { useExerciseMap, useNow } from '../hooks/useData'
 import { useHistory, type History } from '../hooks/useHistory'
 import { useWeekVolume } from '../hooks/useWeek'
+import { YOGA_GROUPS } from '../data/cardio'
 import { weekCardio, useCardio } from '../lib/cardio'
 import { buildWeekSummary, getInsights, type Insights } from '../lib/coach'
 import { formatSet, formatSetCount } from '../lib/format'
@@ -282,12 +283,13 @@ function CoachCard({ history, exercises, weekStart, now }: Props) {
   )
 }
 
-type Metric = 'sets' | 'volume' | 'workouts' | 'cardio'
+type Metric = 'sets' | 'volume' | 'workouts' | 'cardio' | 'yoga'
 const METRICS: { id: Metric; name: string; unit: string }[] = [
   { id: 'sets', name: 'Sets', unit: 'working sets' },
   { id: 'volume', name: 'Volume', unit: 'kg lifted' },
   { id: 'workouts', name: 'Workouts', unit: 'workouts' },
   { id: 'cardio', name: 'Cardio', unit: 'cardio minutes' },
+  { id: 'yoga', name: 'Yoga', unit: 'yoga minutes' },
 ]
 
 function WeeklyCharts({ history, exercises, weekStart }: Omit<Props, 'now'>) {
@@ -307,7 +309,9 @@ function WeeklyCharts({ history, exercises, weekStart }: Omit<Props, 'now'>) {
           ? w.volumeKg
           : metric === 'cardio'
             ? weekCardio(cardio ?? [], w.start).minutes
-            : w.workouts,
+            : metric === 'yoga'
+              ? weekCardio(cardio ?? [], w.start, YOGA_GROUPS).minutes
+              : w.workouts,
     current: w.start === weekStart,
   }))
 
