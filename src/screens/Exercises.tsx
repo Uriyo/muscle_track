@@ -1,5 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
+import { Chevron, FormPanel } from '../components/FormGuide'
+import { hasDemo } from '../data/demos'
 import { MUSCLES, REGION_BY_ID, muscleOf } from '../data/muscles'
 import { db } from '../db'
 import { useExerciseMap } from '../hooks/useData'
@@ -10,6 +12,7 @@ export function ExerciseList() {
   const exercises = useExerciseMap()
   const used = useLiveQuery(async () => new Set((await db.sets.orderBy('exerciseId').uniqueKeys()) as string[]), [])
   const [query, setQuery] = useState('')
+  const [openId, setOpenId] = useState<string | null>(null)
   const q = query.trim().toLowerCase()
   const list = [...exercises.values()].filter((e) => !q || e.name.toLowerCase().includes(q))
 
@@ -33,20 +36,42 @@ export function ExerciseList() {
           <section key={m.id}>
             <h2 className="group-title">{m.name}</h2>
             <ul className="exercise-list">
-              {group.map((e) => (
-                <li key={e.id} className="exercise-row">
-                  <span className="exercise-row-name">{e.name}</span>
-                  <span className="exercise-row-meta">
-                    {e.primary.map((r) => REGION_BY_ID.get(r)?.name).join(', ')}
-                    {e.secondary.length > 0 && <> (helps: {e.secondary.map((r) => REGION_BY_ID.get(r)?.name).join(', ')})</>}
-                  </span>
-                  {e.custom && !used?.has(e.id) && (
-                    <button type="button" className="text-btn danger" onClick={() => void remove(e.id, e.name)}>
-                      Delete
-                    </button>
-                  )}
-                </li>
-              ))}
+              {group.map((e) => {
+                const open = openId === e.id
+                const details = (
+                  <>
+                    <span className="exercise-row-name">{e.name}</span>
+                    <span className="exercise-row-meta">
+                      {e.primary.map((r) => REGION_BY_ID.get(r)?.name).join(', ')}
+                      {e.secondary.length > 0 && <> (helps: {e.secondary.map((r) => REGION_BY_ID.get(r)?.name).join(', ')})</>}
+                    </span>
+                  </>
+                )
+                return (
+                  <li key={e.id} className="exercise-row">
+                    {hasDemo(e.id) ? (
+                      <button
+                        type="button"
+                        className="exercise-row-main"
+                        aria-expanded={open}
+                        aria-controls={`form-${e.id}`}
+                        onClick={() => setOpenId(open ? null : e.id)}
+                      >
+                        {details}
+                        <Chevron open={open} />
+                      </button>
+                    ) : (
+                      <div className="exercise-row-main">{details}</div>
+                    )}
+                    {e.custom && !used?.has(e.id) && (
+                      <button type="button" className="text-btn danger" onClick={() => void remove(e.id, e.name)}>
+                        Delete
+                      </button>
+                    )}
+                    {open && <FormPanel exercise={e} id={`form-${e.id}`} />}
+                  </li>
+                )
+              })}
             </ul>
           </section>
         )

@@ -31,6 +31,17 @@
   --chart-line: #956ed2;
   --chart-dot: #636b74;
 
+  /* Form demos: a grey figure, the working muscles in the heat-map violet, kit in a quieter grey. */
+  --fig: #a7afb7;
+  --fig-far: #5f6770;
+  --fig-hi: var(--heat-3);
+  --fig-hi-far: var(--heat-1);
+  --equip: #7d868f;
+  --plate: #2b3036;
+  --bell: #8d969e;
+  --scenery: #31363d;
+  --stage-glow: rgba(149, 110, 210, 0.16);
+
   --font-body: 'Barlow', system-ui, sans-serif;
   --font-num: 'Barlow Condensed', 'Barlow', system-ui, sans-serif;
 
@@ -77,6 +88,14 @@
 
   --chart-line: #7f51c1;
   --chart-dot: #a6aeb5;
+
+  --fig: #5b646d;
+  --fig-far: #aab2b9;
+  --equip: #848d96;
+  --plate: #d9dde1;
+  --bell: #6f7881;
+  --scenery: #dde1e4;
+  --stage-glow: rgba(127, 81, 193, 0.1);
 
   color-scheme: light;
 }
@@ -1233,10 +1252,32 @@ a {
 .exercise-row {
   display: grid;
   grid-template-columns: 1fr auto;
-  grid-template-areas: 'name action' 'meta action';
+  grid-template-areas: 'main action' 'panel panel';
+  align-items: center;
   column-gap: 8px;
-  padding: 10px 0;
   border-bottom: 1px solid var(--line);
+}
+
+.exercise-row-main {
+  grid-area: main;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas: 'name chevron' 'meta chevron';
+  align-items: center;
+  column-gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.exercise-row-main .form-chevron {
+  grid-area: chevron;
+  color: var(--muted);
 }
 
 .exercise-row-name {
@@ -1248,6 +1289,11 @@ a {
   grid-area: meta;
   font-size: 0.82rem;
   color: var(--muted);
+}
+
+.exercise-row > .form-panel {
+  grid-area: panel;
+  margin: 2px 0 16px;
 }
 
 .exercise-row .text-btn {
@@ -2881,4 +2927,260 @@ a {
   .mini-progress {
     transition: none;
   }
+}
+
+/* ---------- Form guide: "How to do it" with a looping figure ---------- */
+
+.form-guide {
+  margin-top: 10px;
+}
+
+.form-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 10px 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.form-chevron {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 160ms ease;
+}
+
+.form-chevron.open {
+  transform: rotate(180deg);
+}
+
+.form-panel {
+  margin-top: 10px;
+}
+
+.fd-stage {
+  position: relative;
+  border-radius: var(--radius);
+  background: radial-gradient(110% 80% at 50% 0%, var(--stage-glow), transparent 70%), var(--surface-2);
+  overflow: hidden;
+}
+
+.fd-svg {
+  display: block;
+  width: 100%;
+  height: 210px;
+  padding-top: 10px;
+}
+
+.fd-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 8px 0 14px;
+}
+
+.fd-caption {
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.fd-play {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-3);
+}
+
+.fd-play svg {
+  width: 18px;
+  height: 18px;
+  fill: var(--ink);
+}
+
+.form-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.form-swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--fig-hi);
+}
+
+.form-cues {
+  list-style: disc;
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.form-cues li::marker {
+  color: var(--muted);
+}
+
+.fd-svg line {
+  stroke-linecap: round;
+}
+
+.fd-floor {
+  stroke: var(--line);
+  stroke-width: 2;
+}
+
+.fd-limb {
+  stroke: var(--fig);
+}
+
+.fd-halo {
+  stroke: var(--surface-2);
+}
+
+.fd-limb.far {
+  stroke: var(--fig-far);
+}
+
+.fd-limb.lit {
+  stroke: var(--fig-hi);
+}
+
+.fd-limb.far.lit {
+  stroke: var(--fig-hi-far);
+}
+
+.fd-torso {
+  fill: var(--fig);
+  stroke: var(--fig);
+  stroke-width: 8;
+  stroke-linejoin: round;
+}
+
+.fd-head {
+  fill: var(--fig);
+}
+
+.fd-mark {
+  stroke: var(--fig-hi);
+}
+
+.fd-mark-fill {
+  fill: var(--fig-hi);
+}
+
+.fd-mark-fill.far {
+  fill: var(--fig-hi-far);
+}
+
+.fd-plate {
+  fill: var(--plate);
+  stroke: var(--equip);
+  stroke-width: 2;
+}
+
+.fd-hub {
+  fill: var(--equip);
+}
+
+.far .fd-plate,
+.far .fd-bell,
+.far .fd-rod {
+  opacity: 0.6;
+}
+
+.fd-rod {
+  stroke: var(--equip);
+}
+
+.fd-bell {
+  stroke: var(--bell);
+}
+
+.fd-cable {
+  stroke: var(--equip);
+}
+
+.fd-wheel {
+  fill: var(--surface-2);
+  stroke: var(--equip);
+  stroke-width: 2;
+}
+
+.fd-scenery {
+  fill: var(--scenery);
+  stroke: var(--scenery);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.fd-guide {
+  stroke: var(--muted);
+  stroke-width: 1.2;
+  stroke-dasharray: 3 4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .form-chevron {
+    transition: none;
+  }
+}
+
+/* Development sheet of every demo (#/dev/demos). */
+.demo-sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  width: 100vw;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-content: start;
+  gap: 10px;
+  padding: 10px;
+  background: var(--bg);
+}
+
+.demo-sheet-item {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.demo-sheet-item .fd-svg {
+  height: auto;
+  padding-top: 0;
+}
+
+.demo-sheet-item figcaption {
+  grid-column: 1 / -1;
+  padding: 0 8px 8px;
+  font-size: 0.85rem;
 }

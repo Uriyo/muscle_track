@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router'
 import { BottomNav } from './components/BottomNav'
 import { MiniPlayer } from './components/MiniPlayer'
@@ -14,6 +14,9 @@ import { Weight } from './screens/Weight'
 import { Welcome } from './screens/Welcome'
 import { Workout } from './screens/Workout'
 import { WorkoutDetail } from './screens/WorkoutDetail'
+
+// Development only: a sheet of every form demo, for checking the drawings. Not in production builds.
+const DemoSheet = import.meta.env.DEV ? lazy(() => import('./screens/DemoSheet')) : null
 
 const WELCOME_KEY = 'welcome-done'
 
@@ -46,6 +49,16 @@ function Shell() {
           <Route path="/history/:id" element={<WorkoutDetail />} />
           <Route path="/exercises/new" element={<NewExercise />} />
           <Route path="/account" element={<Account />} />
+          {DemoSheet && (
+            <Route
+              path="/dev/demos"
+              element={
+                <Suspense>
+                  <DemoSheet />
+                </Suspense>
+              }
+            />
+          )}
           {/* Old addresses */}
           <Route path="/week" element={<Navigate to="/summary" replace />} />
           <Route path="/history" element={<Navigate to="/library" replace />} />

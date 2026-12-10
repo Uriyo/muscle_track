@@ -12,6 +12,7 @@ import { formatSet } from '../lib/format'
 import { firstTimeDefaults, suggestNextSet, type SetValues } from '../lib/suggest'
 import { formatDay } from '../lib/time'
 import { logSet, previousSessionSets, removeExerciseFromWorkout } from '../lib/workouts'
+import { FormGuide } from './FormGuide'
 import { SetEditor } from './SetEditor'
 import { SetList } from './SetList'
 
@@ -90,6 +91,9 @@ export function ExerciseCard({ workoutId, exercise, sets, expanded, onExpand }: 
           </button>
         )}
       </header>
+
+      {/* Opens by itself the first time you do an exercise. */}
+      {previous !== undefined && <FormGuide exercise={exercise} defaultOpen={previous === null && sets.length === 0} />}
 
       {lastTime && <p className="ex-card-last">{lastTime}</p>}
 

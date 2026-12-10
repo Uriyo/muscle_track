@@ -59,6 +59,12 @@ Copy `.env.example` to `.env`:
 - **Logging**: each exercise is pre-filled from last time; the big yellow button logs it. Steppers or tap-to-type to
   change it. Tap a set to edit, long-press to flip warm-up. Rest timer starts by itself. A toast marks new personal
   bests (estimated 1-rep max, or reps/seconds for bodyweight and holds).
+- **How to do it**: every built-in exercise has a dropdown with a looping figure showing good form (no videos: it's
+  drawn in the app, works offline, and follows the theme). The working muscles are lit in violet, a caption says what
+  each half of the rep should feel like, and three cues cover setup, the movement and the usual mistake. It opens by
+  itself the first time you do an exercise, and from any exercise in the Library. Poses live in `src/data/demos.ts`;
+  `src/lib/pose.ts` solves elbows and knees so bar paths stay straight and planted feet stay put. While running
+  `npm run dev`, `#/dev/demos` shows every demo's start and end pose side by side.
 - **Voice**: the mic button listens ("bench 80 for 8", "3 sets of 10 at 22.5 on incline", "warm up 40 for 10",
   "same again", "body weight 72.4"). Common phrasings are parsed on the phone (`src/lib/voice.ts`); anything else
   goes to the AI coach when signed in. Every voice action can be undone. You can also type commands in the sheet.
@@ -72,7 +78,8 @@ Copy `.env.example` to `.env`:
   all 11 muscles, and your least-trained part lately, e.g. "Rear delt: 4 sets"), and badges like Rear guard, Long
   head, Calf week and Ten tonnes.
 - **Weight**: one-tap logging, 7-day average, change and kg-per-week trend, a chart with a tap readout, history.
-- **Library**: workouts and exercises; create your own exercises with main and helper muscles.
+- **Library**: workouts and exercises (tap one for its form guide); create your own exercises with main and helper
+  muscles.
 - **Account**: Google sign-in, sync status, dark or light theme.
 
 ## How sets are counted
@@ -85,9 +92,9 @@ sets a week, quads at 10) and is shaded in one violet ramp, light to dark.
 ## Layout
 
 ```
-src/data/        muscles, exercise library, routines, body-map shapes
+src/data/        muscles, exercise library, routines, body-map shapes, form demos
 src/db.ts        IndexedDB schema (Dexie), with sync fields
-src/lib/         pure logic (suggest, volume, heat, weight, summary, gamify, voice) and data actions, sync, coach
+src/lib/         pure logic (suggest, volume, heat, weight, summary, gamify, voice, pose) and data actions, sync, coach
 src/hooks/       auth, rest timer, speech, toasts, live queries
 src/components/  cards, charts, body map, covers, mini player, voice sheet
 src/screens/     Home, Workout, Summary, Weight, Library, Account, Welcome, WorkoutDetail, NewExercise
