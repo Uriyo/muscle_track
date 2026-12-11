@@ -28,6 +28,17 @@ Copy `.env.example` to `.env`:
 | `DB_PASS` | `supabase db push` | Never in the app. |
 | `GEMINI_KEY` | the `coach` Edge Function | Set as a Supabase secret; never in the app. |
 | `VITE_VAPID_PUBLIC_KEY` | the app (optional) | Push public key. The current one is built in (`src/lib/push.ts`); set this only if you make new keys. |
+| `VITE_SITE_URL` | the build (optional) | The site's public address, e.g. `https://gymlog.app`, for link previews, the canonical link and the sitemap. On Vercel it's filled in from the production domain, so set it only for a custom domain. |
+
+### Search and link previews
+
+`index.html` has the title, meta description, link-preview tags (Open Graph and X cards), and `WebApplication`
+structured data. The preview image is `public/og-image.jpg` (1200 × 630). The build (`seo` plugin in
+`vite.config.ts`) makes those links absolute using `VITE_SITE_URL`, or Vercel's `VERCEL_PROJECT_PRODUCTION_URL`
+(Vercel provides it when "Automatically expose System Environment Variables" is on, the default). It also writes
+`robots.txt` and, when the address is known, `sitemap.xml`. Local builds keep relative links. The app uses hash
+routes, so there's one page to index and every screen shares the same preview. Sites cache previews: after changing
+the image, re-scrape with LinkedIn's Post Inspector or Facebook's Sharing Debugger.
 
 ## Supabase
 

@@ -4,10 +4,92 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0e1012" />
-    <title>Gym Log</title>
+    <meta name="color-scheme" content="dark light" />
+    <!-- Weights and rep counts aren't phone numbers. -->
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- Search. __SITE_URL__ is filled in at build time (vite.config.ts, seo plugin). -->
+    <title>Gym Log: Workout Tracker with Form Guides and Yoga</title>
+    <meta
+      name="description"
+      content="Log sets in one tap, see which muscles you trained this week, track weight and protein, follow guided yoga flows and get a monthly recap. Works offline."
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="__SITE_URL__/" />
+    <meta name="application-name" content="Gym Log" />
+    <meta name="apple-mobile-web-app-title" content="Gym Log" />
+
+    <!-- Link previews (WhatsApp, iMessage, LinkedIn, Facebook, Slack, Discord…) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Gym Log" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="__SITE_URL__/" />
+    <meta property="og:title" content="Gym Log: a gym tracker that feels like a music app" />
+    <meta
+      property="og:description"
+      content="Log a set in one tap, watch your strength and body change, follow guided yoga and share workouts with friends. Works offline on your phone."
+    />
+    <meta property="og:image" content="__SITE_URL__/og-image.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Gym Log on three phones: the home screen, a workout in progress, and this week's sets per muscle on a body map."
+    />
+
+    <!-- X (Twitter) -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Gym Log: a gym tracker that feels like a music app" />
+    <meta
+      name="twitter:description"
+      content="Log a set in one tap, see every muscle you trained, follow guided yoga and get your month wrapped. Works offline."
+    />
+    <meta name="twitter:image" content="__SITE_URL__/og-image.jpg" />
+    <meta
+      name="twitter:image:alt"
+      content="Gym Log on three phones: the home screen, a workout in progress, and this week's sets per muscle on a body map."
+    />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Gym Log",
+        "url": "__SITE_URL__/",
+        "image": "__SITE_URL__/og-image.jpg",
+        "description": "A workout tracker for your phone: log sets in one tap, see which muscles you trained, track weight and protein, follow guided yoga flows and get a monthly recap. Works offline.",
+        "applicationCategory": "HealthApplication",
+        "applicationSubCategory": "Workout tracker",
+        "operatingSystem": "Any (runs in the browser; installable)",
+        "browserRequirements": "Requires JavaScript",
+        "inLanguage": "en",
+        "featureList": [
+          "One-tap set logging with rest timer and voice logging",
+          "Your own training split and plan",
+          "Animated form guides for 94 exercises",
+          "Weekly sets per muscle on a body heat map",
+          "Strength, weight and protein tracking",
+          "49 yoga poses and guided yoga flows",
+          "Monthly recap of your training",
+          "Workout feed with props, comments and streaks",
+          "Works offline"
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main style="font-family: system-ui, sans-serif; padding: 24px; color: #f2f4f5; background: #0e1012; min-height: 100vh">
+        <h1>Gym Log</h1>
+        <p>
+          A workout tracker for your phone: log sets in one tap, see which muscles you trained this week, track weight and
+          protein, follow guided yoga flows and get a monthly recap. It works offline once installed.
+        </p>
+        <p>Gym Log needs JavaScript. Please turn it on to use the app.</p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
