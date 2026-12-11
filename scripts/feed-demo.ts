@@ -1,11 +1,14 @@
-// Demo content for the Feed: eight pretend people with a week of workout posts, props, comments and follows,
-// so the feed has something in it while you build and show it.
+// Demo content for the Feed: eight pretend people with a week of workout posts, photo posts, props, comments and
+// follows, so the feed has something in it while you build and show it.
 //
-//   npm run feed-demo              add the demo people and posts
+//   npm run feed-demo              add the demo people and posts (or, if the people are already there, just
+//                                  the photo posts they're missing)
 //   npm run feed-demo -- --remove  delete them (and everything they posted)
 //
 // Every demo person's bio starts with "Demo account", and their accounts are tagged (demo_feed) so --remove
 // finds exactly them. Remove them before you open the feed to real people.
+//
+// The photos are free Unsplash photos kept in scripts/feed-demo-photos (credits in CREDITS.md there).
 //
 // Needs the Supabase CLI logged in (`supabase login`) and the project linked; the service key is read from the
 // CLI into this process only, never written to disk. Post stats are built with the app's own code
@@ -42,6 +45,17 @@ async function api(path: string, init: { method?: string; body?: unknown; prefer
   const text = await res.text()
   if (!res.ok) throw new Error(`${init.method ?? 'GET'} ${path.split('?')[0]} failed (${res.status}): ${text.slice(0, 300)}`)
   return text ? JSON.parse(text) : null
+}
+
+const BUCKET = 'post-photos'
+
+async function upload(path: string, file: string) {
+  const res = await fetch(`${URL}/storage/v1/object/${BUCKET}/${path}`, {
+    method: 'POST',
+    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'image/jpeg', 'x-upsert': 'true' },
+    body: readFileSync(`scripts/feed-demo-photos/${file}`),
+  })
+  if (!res.ok) throw new Error(`Uploading ${file} failed (${res.status}): ${(await res.text()).slice(0, 300)}`)
 }
 
 async function demoUsers(): Promise<{ id: string; email: string }[]> {
@@ -235,6 +249,80 @@ const SESSIONS: Session[] = [
   },
 ]
 
+// ---------- The photo posts ----------
+
+interface PhotoPost {
+  who: Who
+  daysAgo: number
+  at: number
+  /** In scripts/feed-demo-photos: already 1080 px on the long side, with the metadata removed. */
+  file: string
+  caption: string
+  props: number
+  comments?: [Who, string][]
+}
+
+const PHOTO_POSTS: PhotoPost[] = [
+  {
+    who: 'riya', daysAgo: 0, at: 12.5, file: 'barbell-floor.jpg',
+    caption: 'Left the bar loaded for Saturday. 100 kg is happening.',
+    props: 6,
+    comments: [['sana', 'Saturday!! Video or it didn’t happen'], ['riya', 'Phone is charged and ready']],
+  },
+  {
+    who: 'meera', daysAgo: 0, at: 10, file: 'home-gym-rack.jpg',
+    caption: 'Home gym upgrade: a squat rack! Time to change my bio 😄',
+    props: 6,
+    comments: [['kavya', 'Dumbbells only no more!'], ['sana', 'Squats at home 🔥'], ['meera', 'Barbell squats on Monday, finally']],
+  },
+  {
+    who: 'sana', daysAgo: 1, at: 21.5, file: 'thali.jpg',
+    caption: 'Post leg day thali. Earned every bite.',
+    props: 5,
+    comments: [['riya', 'Proper recovery meal'], ['kabir', 'Where’s the protein? 👀'], ['sana', 'Dal counts!']],
+  },
+  {
+    who: 'kabir', daysAgo: 1, at: 20, file: 'bench-station.jpg',
+    caption: 'Same bench, two days later. Still smiling about that 100.',
+    props: 3,
+    comments: [['arjun', 'The scene of the crime']],
+  },
+  {
+    who: 'rohan', daysAgo: 2, at: 7, file: 'running-shoes.jpg',
+    caption: 'New shoes, first run in them. The old pair did 700 km.',
+    props: 4,
+    comments: [['kavya', 'How do they feel?'], ['rohan', 'Comfy so far. Ask me again after 100 km.']],
+  },
+  {
+    who: 'dev', daysAgo: 2, at: 17, file: 'dumbbell-rack.jpg',
+    caption: 'Six months ago I couldn’t walk in here without a knee brace. Today: no brace.',
+    props: 6,
+    comments: [['arjun', 'So good to see this'], ['sana', 'No brace! 🙌']],
+  },
+  {
+    who: 'arjun', daysAgo: 3, at: 22, file: 'racks-night.jpg',
+    caption: 'Empty gym at 10 pm is the best gym.',
+    props: 4,
+    comments: [['dev', 'Which gym is this?'], ['arjun', 'The one near the metro, open till midnight.']],
+  },
+  {
+    who: 'sana', daysAgo: 4, at: 18, file: 'colour-plates.jpg',
+    caption: '',
+    props: 2,
+  },
+  {
+    who: 'kavya', daysAgo: 5, at: 18.25, file: 'yoga-sunset.jpg',
+    caption: 'Sunset flow at the top of the trek. Worth every step of the climb.',
+    props: 7,
+    comments: [['meera', 'This is stunning 😍'], ['rohan', 'Where is this?'], ['kavya', 'A short trek near Lonavala. Go at sunset!']],
+  },
+  {
+    who: 'riya', daysAgo: 5, at: 8.25, file: 'eggs-toast.jpg',
+    caption: 'Post leg day breakfast. Eggs, avocado and a lot of coffee.',
+    props: 3,
+  },
+]
+
 /** Who follows whom. */
 const FOLLOWS: Record<Who, Who[]> = {
   riya: ['sana', 'arjun', 'kabir', 'kavya'],
@@ -252,22 +340,98 @@ const FOLLOWS: Record<Who, Who[]> = {
 const exercises = new Map(BUILTIN_EXERCISES.map((e) => [e.id, e]))
 for (const s of SESSIONS) for (const [id] of [...s.ex, ...(s.before ?? [])]) if (!exercises.has(id)) throw new Error(`Unknown exercise ${id}`)
 
+/** The demo people "joined" this long before they were added. */
+const JOINED_DAYS_AGO = 30
+const iso = (t: number) => new Date(t).toISOString()
+
+/** `daysAgo` days before `now` at local hour `at`; if that (plus `minutes`) is still to come, an hour before `now` instead. */
+function timeOf(now: number, daysAgo: number, at: number, minutes = 0) {
+  const day = new Date(now)
+  day.setDate(day.getDate() - daysAgo)
+  day.setHours(Math.floor(at), Math.round((at % 1) * 60), 0, 0)
+  return day.getTime() + minutes * 60_000 > now ? now - (minutes + 60) * 60_000 : day.getTime()
+}
+
+interface Reactions {
+  props: object[]
+  comments: object[]
+}
+
+/** Props from the people who follow this person first, then others; comments in order. */
+function react(out: Reactions, ids: Record<Who, string>, postId: string, postedAt: number, s: { who: Who; props: number; comments?: [Who, string][] }) {
+  PEOPLE.map((p) => p.key)
+    .filter((k) => k !== s.who)
+    .sort((a, b) => Number(FOLLOWS[b].includes(s.who)) - Number(FOLLOWS[a].includes(s.who)))
+    .slice(0, s.props)
+    .forEach((k, j) => out.props.push({ post_id: postId, user_id: ids[k], created_at: iso(Math.min(Date.now(), postedAt + (j + 1) * 7 * 60_000)) }))
+  ;(s.comments ?? []).forEach(([k, body], j) =>
+    out.comments.push({ post_id: postId, user_id: ids[k], body, created_at: iso(Math.min(Date.now() - (3 - j) * 60_000, postedAt + (j + 1) * 23 * 60_000)) }),
+  )
+}
+
+/** Uploads the photos, then adds the photo posts with their props and comments. Times are relative to `seededAt`. */
+async function addPhotoPosts(ids: Record<Who, string>, seededAt: number) {
+  const posts: object[] = []
+  const out: Reactions = { props: [], comments: [] }
+  const paths: string[] = []
+  try {
+    for (const p of PHOTO_POSTS) {
+      const id = randomUUID()
+      const path = `${ids[p.who]}/${id}.jpg`
+      await upload(path, p.file)
+      paths.push(path)
+      const postedAt = timeOf(seededAt, p.daysAgo, p.at)
+      posts.push({ id, user_id: ids[p.who], kind: 'photo', source_id: null, title: '', caption: p.caption, stats: {}, photo_path: path, created_at: iso(postedAt) })
+      react(out, ids, id, postedAt, p)
+    }
+    await api('/rest/v1/posts', { method: 'POST', body: posts })
+  } catch (e) {
+    // Don't leave photos behind that no post points to.
+    if (paths.length) await api(`/storage/v1/object/${BUCKET}`, { method: 'DELETE', body: { prefixes: paths } }).catch(() => {})
+    throw e
+  }
+  await api('/rest/v1/props', { method: 'POST', body: out.props })
+  await api('/rest/v1/comments', { method: 'POST', body: out.comments })
+  return { posts: posts.length, props: out.props.length, comments: out.comments.length }
+}
+
 async function remove() {
   const users = await demoUsers()
   for (const u of users) {
-    // Demo posts have no photos, but clear the folder in case someone added one while signed in as a demo person.
-    const files = (await api(`/storage/v1/object/list/post-photos`, { method: 'POST', body: { prefix: u.id, limit: 1000 } })) as { name: string }[]
-    if (files.length) await api(`/storage/v1/object/post-photos`, { method: 'DELETE', body: { prefixes: files.map((f) => `${u.id}/${f.name}`) } })
+    const files = (await api(`/storage/v1/object/list/${BUCKET}`, { method: 'POST', body: { prefix: u.id, limit: 1000 } })) as { name: string }[]
+    if (files.length) await api(`/storage/v1/object/${BUCKET}`, { method: 'DELETE', body: { prefixes: files.map((f) => `${u.id}/${f.name}`) } })
     await api(`/auth/v1/admin/users/${u.id}`, { method: 'DELETE' })
   }
   console.log(users.length ? `Removed ${users.length} demo people and everything they posted.` : 'No demo people to remove.')
 }
 
-async function add() {
-  if ((await demoUsers()).length) {
-    console.log('Demo people are already there. Run `npm run feed-demo -- --remove` first to start over.')
-    return
+/** The demo people are already there: add the photo posts if they don't have them yet, and leave everything else alone. */
+async function addMissingPhotos(users: { id: string }[]) {
+  const startOver = 'Run `npm run feed-demo -- --remove` first to start over.'
+  const profiles = (await api(`/rest/v1/profiles?select=user_id,handle,created_at&user_id=in.(${users.map((u) => u.id).join(',')})`)) as {
+    user_id: string
+    handle: string
+    created_at: string
+  }[]
+  const ids = {} as Record<Who, string>
+  for (const p of PEOPLE) {
+    const row = profiles.find((r) => r.handle === p.handle)
+    if (!row) return console.log(`Demo person @${p.handle} is missing. ${startOver}`)
+    ids[p.key] = row.user_id
   }
+  const photos = await api(`/rest/v1/posts?select=id&kind=eq.photo&limit=1&user_id=in.(${Object.values(ids).join(',')})`)
+  if (photos.length) return console.log(`The demo people and their photo posts are already there. ${startOver}`)
+  // Line the photo posts up with the workout posts: both count back from when the demo people were added.
+  const seededAt = Math.min(Date.now(), Math.min(...profiles.map((r) => Date.parse(r.created_at))) + JOINED_DAYS_AGO * 86_400_000)
+  const n = await addPhotoPosts(ids, seededAt)
+  console.log(`Added ${n.posts} photo posts to the demo people, with ${n.props} props and ${n.comments} comments. Everything else was left as it was.`)
+}
+
+async function add() {
+  const existing = await demoUsers()
+  if (existing.length) return addMissingPhotos(existing)
+
+  const seededAt = Date.now()
   const ids = {} as Record<Who, string>
   for (const p of PEOPLE) {
     const u = await api('/auth/v1/admin/users', {
@@ -276,21 +440,20 @@ async function add() {
     })
     ids[p.key] = u.id
   }
-  const joined = Date.now() - 30 * 86_400_000
+  const joined = seededAt - JOINED_DAYS_AGO * 86_400_000
   await api('/rest/v1/profiles', {
     method: 'POST',
-    body: PEOPLE.map((p) => ({ user_id: ids[p.key], handle: p.handle, display_name: p.name, bio: p.bio, created_at: new Date(joined).toISOString() })),
+    body: PEOPLE.map((p) => ({ user_id: ids[p.key], handle: p.handle, display_name: p.name, bio: p.bio, created_at: iso(joined) })),
   })
   await api('/rest/v1/follows', {
     method: 'POST',
     body: Object.entries(FOLLOWS).flatMap(([a, list]) =>
-      list.map((b, i) => ({ follower: ids[a as Who], followee: ids[b], created_at: new Date(joined + (i + 1) * 3_600_000).toISOString() })),
+      list.map((b, i) => ({ follower: ids[a as Who], followee: ids[b], created_at: iso(joined + (i + 1) * 3_600_000) })),
     ),
   })
 
   const posts: object[] = []
-  const props: object[] = []
-  const comments: object[] = []
+  const out: Reactions = { props: [], comments: [] }
   let setId = 0
   const sets = (workoutId: number, list: Ex[], start: number): SetEntry[] =>
     list.flatMap(([exerciseId, ss]) =>
@@ -298,12 +461,7 @@ async function add() {
     )
 
   SESSIONS.forEach((s, i) => {
-    const day = new Date()
-    day.setDate(day.getDate() - s.daysAgo)
-    day.setHours(Math.floor(s.at), Math.round((s.at % 1) * 60), 0, 0)
-    let startedAt = day.getTime()
-    // Today's sessions that haven't happened yet: an hour ago instead.
-    if (startedAt + s.minutes * 60_000 > Date.now()) startedAt = Date.now() - (s.minutes + 60) * 60_000
+    const startedAt = timeOf(seededAt, s.daysAgo, s.at, s.minutes)
     const endedAt = startedAt + s.minutes * 60_000
     const workout = { id: i + 2, startedAt, endedAt, exerciseIds: s.ex.map(([id]) => id) }
     const today = sets(workout.id, s.ex, startedAt)
@@ -319,24 +477,18 @@ async function add() {
       title: s.title ?? autoTitle(startedAt, s.day),
       caption: s.caption,
       stats,
-      created_at: new Date(postedAt).toISOString(),
+      created_at: iso(postedAt),
     })
-    // Props from the people who follow this person first, then others.
-    const fans = PEOPLE.map((p) => p.key)
-      .filter((k) => k !== s.who)
-      .sort((a, b) => Number(FOLLOWS[b].includes(s.who)) - Number(FOLLOWS[a].includes(s.who)))
-      .slice(0, s.props)
-    fans.forEach((k, j) => props.push({ post_id: id, user_id: ids[k], created_at: new Date(Math.min(Date.now(), postedAt + (j + 1) * 7 * 60_000)).toISOString() }))
-    ;(s.comments ?? []).forEach(([k, body], j) =>
-      comments.push({ post_id: id, user_id: ids[k], body, created_at: new Date(Math.min(Date.now() - (3 - j) * 60_000, postedAt + (j + 1) * 23 * 60_000)).toISOString() }),
-    )
+    react(out, ids, id, postedAt, s)
   })
 
   await api('/rest/v1/posts', { method: 'POST', body: posts })
-  await api('/rest/v1/props', { method: 'POST', body: props })
-  await api('/rest/v1/comments', { method: 'POST', body: comments })
+  await api('/rest/v1/props', { method: 'POST', body: out.props })
+  await api('/rest/v1/comments', { method: 'POST', body: out.comments })
+  const photos = await addPhotoPosts(ids, seededAt)
   console.log(
-    `Added ${PEOPLE.length} demo people (${PEOPLE.map((p) => '@' + p.handle).join(', ')}), ${posts.length} posts, ${props.length} props, ${comments.length} comments and ${Object.values(FOLLOWS).flat().length} follows.`,
+    `Added ${PEOPLE.length} demo people (${PEOPLE.map((p) => '@' + p.handle).join(', ')}), ${posts.length} workout posts, ${photos.posts} photo posts, ` +
+      `${out.props.length + photos.props} props, ${out.comments.length + photos.comments} comments and ${Object.values(FOLLOWS).flat().length} follows.`,
   )
   console.log('Remove them any time with: npm run feed-demo -- --remove')
 }

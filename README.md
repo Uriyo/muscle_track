@@ -181,9 +181,12 @@ Copy `.env.example` to `.env`:
     `blocks`, `posts`, `props`, `comments`, `reports`, a private `post-photos` bucket (signed links, your own folder
     only), and `social_notices` (sent by the `push` function every 5 seconds).
   - **Demo content**: `npm run feed-demo` adds eight pretend people (bios start with "Demo account") with a week of
-    posts, props, comments and follows; `npm run feed-demo -- --remove` deletes them and everything they posted.
-    Remove them before opening the feed to real people. Uses the logged-in Supabase CLI for the service key
-    (`scripts/feed-demo.ts`).
+    workout posts, 10 photo posts, props, comments and follows; `npm run feed-demo -- --remove` deletes them and
+    everything they posted, photos included. If the demo people are already there, it only adds the photo posts
+    they're missing and leaves the rest alone. Remove them before opening the feed to real people. Uses the
+    logged-in Supabase CLI for the service key (`scripts/feed-demo.ts`). The photos are free Unsplash photos with
+    no recognisable faces, scaled to 1080 px with their metadata removed (`scripts/feed-demo-photos`, credits in
+    `CREDITS.md` there).
 - **Account**: Google sign-in, sync status, dark or light theme.
 
 ## How sets are counted
