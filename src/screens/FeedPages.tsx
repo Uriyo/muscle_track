@@ -3,8 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { Avatar } from '../components/Avatar'
 import { PostCard } from '../components/PostCard'
 import { ProfileForm } from '../components/ProfileForm'
+import { FlameIcon, StreakChip } from '../components/Streak'
 import { useNow } from '../hooks/useData'
-import { setMyProfile } from '../hooks/useFeed'
+import { setMyProfile, useMyStreak } from '../hooks/useFeed'
 import { useToast } from '../hooks/useToast'
 import {
   addComment,
@@ -26,10 +27,13 @@ import {
   type FeedComment,
   type FeedPost,
   type PersonRow,
+  type Profile,
   type ProfileCard,
 } from '../lib/feed'
 import { formatCount, timeAgo } from '../lib/postStats'
 import { clearFeedCache } from '../lib/feedCache'
+import { liveStreak, streakLabel } from '../lib/streak'
+import { setShowStreak } from '../lib/streakShare'
 import { FeedGate, PostList } from './Feed'
 
 function Back() {
@@ -251,6 +255,7 @@ function ProfilePage({ userId }: { userId: string }) {
   const [card, setCard] = useState<ProfileCard | null | undefined>()
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const now = useNow(60_000)
 
   const load = useCallback(async () => {
     try {
@@ -276,6 +281,7 @@ function ProfilePage({ userId }: { userId: string }) {
     )
 
   const me = card.user_id === userId
+  const streak = liveStreak(card, now)
   const act = async (work: () => Promise<void>, done?: string) => {
     setBusy(true)
     try {
@@ -313,6 +319,15 @@ function ProfilePage({ userId }: { userId: string }) {
           <dd className="num">{formatCount(card.following)}</dd>
           <dt>Following</dt>
         </div>
+        {streak > 0 && (
+          <div className="count-streak" title={`${streakLabel(streak)}: 3+ workouts a week, ${streak} ${streak === 1 ? 'week' : 'weeks'} running`}>
+            <dd className="num">
+              <FlameIcon />
+              {streak}
+            </dd>
+            <dt>Week streak</dt>
+          </div>
+        )}
       </dl>
       <div className="person-actions">
         {me ? (
@@ -377,6 +392,7 @@ export function FeedPeople() {
 
 function People() {
   const toast = useToast()
+  const now = useNow(60_000)
   const [q, setQ] = useState('')
   const [rows, setRows] = useState<PersonRow[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -436,7 +452,10 @@ function People() {
             <Link to={`/feed/u/${p.handle}`} className="person-link">
               <Avatar person={p} size={44} />
               <span className="post-author-text">
-                <span className="post-name">{p.display_name}</span>
+                <span className="name-row">
+                  <span className="post-name">{p.display_name}</span>
+                  <StreakChip person={p} now={now} />
+                </span>
                 <span className="post-time">@{p.handle}</span>
               </span>
             </Link>
@@ -498,6 +517,42 @@ function BlockedList() {
   )
 }
 
+/** Edit profile → whether your streak shows next to your name. */
+function StreakSetting({ userId, profile }: { userId: string; profile: Profile }) {
+  const toast = useToast()
+  const now = useNow(60_000)
+  const mine = useMyStreak(now)
+  const [busy, setBusy] = useState(false)
+  const weeks = mine?.streak_weeks ?? 0
+  const change = async (on: boolean) => {
+    setBusy(true)
+    try {
+      const row = await setShowStreak(userId, on)
+      setMyProfile(userId, { ...profile, ...row })
+      clearFeedCache()
+      toast({ text: on ? 'Your streak now shows on the Feed' : 'Your streak is hidden' })
+    } catch (e) {
+      toast({ text: feedMessage(e) })
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <section className="streak-setting" aria-label="Streak">
+      <label className="toggle-row">
+        <span className="toggle-text">
+          <span className="toggle-label">Show my streak</span>
+          <span className="toggle-hint">
+            A flame and your week count next to your name on your posts and profile. Only the number of weeks is shared, never your workouts.{' '}
+            {weeks > 0 ? `You’re on a ${streakLabel(weeks)}.` : 'Train 3 times this week to start a streak.'}
+          </span>
+        </span>
+        <input type="checkbox" role="switch" className="switch" checked={!!profile.show_streak} disabled={busy} onChange={(e) => void change(e.target.checked)} />
+      </label>
+    </section>
+  )
+}
+
 export function FeedEditProfile() {
   const navigate = useNavigate()
   const toast = useToast()
@@ -517,6 +572,7 @@ export function FeedEditProfile() {
                 navigate(`/feed/u/${p.handle}`, { replace: true })
               }}
             />
+            <StreakSetting userId={userId} profile={profile} />
             <BlockedList />
             <section className="leave-feed">
               <h2>Leave the feed</h2>

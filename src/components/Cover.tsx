@@ -4,7 +4,10 @@
 import type { ReactNode } from 'react'
 import { hasDemo } from '../data/demos'
 import { workoutTitle } from '../data/routines'
-import { CoverFigure } from './FormDemo'
+import type { YogaFlow } from '../data/yoga'
+import { YOGA_DEMOS } from '../data/yogaDemos'
+import { heldDemo } from '../lib/yogaFigure'
+import { CoverFigure, DemoFigure } from './FormDemo'
 
 export type CoverKind = 'empty' | 'weight' | 'week'
 type Art = { from: string; to: string }
@@ -116,4 +119,50 @@ export function WorkoutCover({
 }) {
   if (!workout.routineId) return <Cover kind="empty" size={size} />
   return <DayCover id={workout.routineId} name={workoutTitle(workout)} exerciseIds={workout.exerciseIds} size={size} />
+}
+
+/** Built-in flows keep fixed colours (sunrise for the salutations, deep blue for winding down). */
+const FLOW_ART: Record<string, Art> = {
+  'sun-a': { from: '#a3346a', to: '#ec8a4b' },
+  'sun-b': { from: '#7a2f8f', to: '#e0705a' },
+  morning: { from: '#7d5a10', to: '#d39a3a' },
+  'after-legs': { from: '#14526b', to: '#2fa3b5' },
+  'back-relief': { from: '#1f5a4a', to: '#4aa37a' },
+  'core-balance': { from: '#2c3d8f', to: '#7468d8' },
+  'wind-down': { from: '#1b1f4a', to: '#4b3d8f' },
+}
+const FLOW_SIGNATURE: Record<string, string> = {
+  'sun-a': 'downward-dog',
+  'sun-b': 'warrior-1',
+  morning: 'warrior-2',
+  'after-legs': 'pigeon',
+  'back-relief': 'cat-cow',
+  'core-balance': 'warrior-3',
+  'wind-down': 'butterfly',
+}
+const QUIET = new Set(['mountain', 'corpse', 'easy-seat', 'tabletop'])
+
+/** The pose a flow is known by: its signature, or else the one you hold longest (not a resting one). */
+function flowSignature(flow: Pick<YogaFlow, 'id' | 'steps'>): string | undefined {
+  if (FLOW_SIGNATURE[flow.id]) return FLOW_SIGNATURE[flow.id]
+  const time = new Map<string, number>()
+  for (const s of flow.steps) if (!QUIET.has(s.pose)) time.set(s.pose, (time.get(s.pose) ?? 0) + s.sec)
+  return [...time].sort((a, b) => b[1] - a[1])[0]?.[0] ?? flow.steps[0]?.pose
+}
+
+/** A yoga flow's cover: its colour and its signature pose in white. */
+export function FlowCover({ flow, size = 'sm' }: { flow: Pick<YogaFlow, 'id' | 'steps'>; size?: 'sm' | 'md' | 'lg' }) {
+  const sig = flowSignature(flow)
+  const demo = sig ? YOGA_DEMOS[sig] : undefined
+  return (
+    <Frame art={FLOW_ART[flow.id] ?? artFor(flow.id)} size={size}>
+      {demo ? (
+        <DemoFigure demo={heldDemo(demo)} square minimal className="cover-figure" />
+      ) : (
+        <svg viewBox="0 0 100 100" className="cover-plate">
+          <circle cx="78" cy="22" r="30" />
+        </svg>
+      )}
+    </Frame>
+  )
 }

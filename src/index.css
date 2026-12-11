@@ -15,6 +15,9 @@
   --green: #3cc47c;
   --blue: #5b9bf5;
   --on-yellow: #121212;
+  --flame: #ff9a1f;
+  --flame-core: #ffd447;
+  --on-flame: #1b1208;
   --target-band: rgba(60, 196, 124, 0.16);
   --rest-bg: #23272c;
   --glow-strength: 62%;
@@ -75,6 +78,9 @@
   --green: #14804a;
   --blue: #1d5bbf;
   --on-yellow: #1b1f23;
+  --flame: #e0670b;
+  --flame-core: #ffb31a;
+  --on-flame: #1b1208;
   --target-band: rgba(20, 128, 74, 0.14);
   --rest-bg: #1b1f23;
   --glow-strength: 30%;
@@ -3245,6 +3251,26 @@ a {
   font-size: 0.85rem;
 }
 
+.yoga-sheet {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.yoga-sheet .demo-sheet-item {
+  grid-template-columns: 1fr 1fr 1fr auto;
+  align-items: end;
+}
+
+.yoga-sheet-framed {
+  max-height: 200px;
+}
+
+.yoga-sheet-thumbs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+}
+
 /* ---------- Routines: your training days ---------- */
 
 .lib-note {
@@ -5486,7 +5512,7 @@ button.back-link {
   gap: 12px;
 }
 
-.profile-form-preview > span {
+.profile-form-preview > span:not(.avatar) {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -5640,4 +5666,563 @@ button.back-link {
   stroke: currentColor;
   stroke-width: 2.2;
   stroke-linecap: round;
+}
+
+/* Streaks on the Feed: a flame and the week count, shown only by people who turned it on. */
+.name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.flame {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
+.flame-outer {
+  fill: var(--flame);
+}
+
+.flame-core {
+  fill: var(--flame-core);
+}
+
+.streak-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 7px 1px 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--flame) 16%, transparent);
+  font-family: var(--font-num);
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.streak-chip .flame {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.person-counts .count-streak dd {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.count-streak .flame {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.streak-ask {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--flame) 40%, var(--line));
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.streak-ask-badge {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--flame) 16%, transparent);
+}
+
+.streak-ask-badge .flame {
+  width: 34px;
+  height: 34px;
+}
+
+.streak-ask-badge .num {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--surface);
+  border-radius: 12px;
+  background: var(--flame);
+  color: var(--on-flame);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.streak-ask-text {
+  min-width: 0;
+}
+
+.streak-ask-text h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.streak-ask-text p {
+  margin: 4px 0 12px;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.streak-ask-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* ---------- Yoga: poses, flows and the flow player ---------- */
+.yoga-lib .search {
+  margin-bottom: 4px;
+}
+
+.flow-list,
+.pose-list,
+.flow-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.flow-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.flow-row {
+  min-height: 72px;
+}
+
+.make-flow {
+  margin-top: 12px;
+}
+
+.pose-group-title {
+  margin: 18px 0 2px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.pose-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.pose-row .lib-text {
+  flex: 1;
+}
+
+.pose-row-hold {
+  flex: none;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.pose-sanskrit {
+  margin: -4px 0 12px;
+  font-style: italic;
+  color: var(--muted);
+}
+
+.pose-facts {
+  margin: 14px 0 6px;
+  font-weight: 500;
+}
+
+.pose-cues {
+  margin: 0;
+  padding-left: 1.3em;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pose-area {
+  margin: 12px 0 0;
+  color: var(--muted);
+}
+
+.pose-caution {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--red) 12%, transparent);
+  font-size: 0.92rem;
+}
+
+.flow-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  margin: 6px 0 16px;
+}
+
+.flow-head-text {
+  min-width: 0;
+}
+
+.flow-head .screen-title {
+  font-size: 1.8rem;
+}
+
+.flow-blurb {
+  margin: 6px 0 4px;
+}
+
+.flow-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.flow-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.flow-actions-row .secondary-btn {
+  flex: 1;
+}
+
+/* Editing a flow: name on top, hold time under it, reorder and remove on the right. */
+.edit-step {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: 'thumb name tools' 'thumb time tools';
+  align-items: center;
+  column-gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.edit-step .pose-thumb {
+  grid-area: thumb;
+}
+
+.step-name {
+  grid-area: name;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.step-side {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.step-time {
+  grid-area: time;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  margin-left: -8px;
+}
+
+.step-tools {
+  grid-area: tools;
+}
+
+.flow-editor form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.flow-editor form > .group-title {
+  margin: 8px 0 0;
+}
+
+.step-time .num {
+  min-width: 3.6em;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.step-tools {
+  display: inline-flex;
+}
+
+.edit-step .icon-btn.small {
+  width: 32px;
+  height: 40px;
+}
+
+.save-flow {
+  margin-top: 8px;
+}
+
+.picker-sheet .pose-list {
+  max-height: 52vh;
+  overflow-y: auto;
+  margin-top: 8px;
+}
+
+.end-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.end-actions .text-btn {
+  min-height: 44px;
+}
+
+/* The player: full screen over everything but toasts and sheets. */
+.player {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 16px calc(16px + var(--safe-b));
+  background: radial-gradient(90% 55% at 50% 30%, var(--stage-glow), transparent 70%), var(--bg);
+  overflow-y: auto;
+}
+
+.player-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.player-top .icon-btn {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink);
+}
+
+.player-voice {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.player-count {
+  margin: 0;
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--muted);
+}
+
+.player-bar {
+  height: 4px;
+  margin: 6px 0 4px;
+  border-radius: 2px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.player-bar span {
+  display: block;
+  height: 100%;
+  background: var(--yellow);
+}
+
+.player-stage {
+  flex: 1 1 auto;
+  min-height: 200px;
+  max-height: 42vh;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.player-figure.fd-svg {
+  height: 100%;
+  max-height: 42vh;
+  min-height: 200px;
+}
+
+.player-info {
+  text-align: center;
+}
+
+.player-name {
+  margin: 8px 0 0;
+  font-family: var(--font-num);
+  font-size: 2.2rem;
+  line-height: 1.05;
+}
+
+.player-sanskrit {
+  margin: 4px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-style: italic;
+  color: var(--muted);
+}
+
+.player-side {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  color: var(--ink);
+  font-style: normal;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.player-timer {
+  margin: 6px 0 0;
+  text-align: center;
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-size: 4.2rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.player-cue {
+  margin: 8px auto 0;
+  max-width: 32ch;
+  text-align: center;
+}
+
+.player-next {
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.player-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  margin-top: 14px;
+}
+
+.player-controls .icon-btn {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border-color: transparent;
+  background: var(--surface-2);
+}
+
+.player-controls svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.player-play {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+
+.player-play svg {
+  width: 32px;
+  height: 32px;
+  fill: currentColor;
+  stroke: none;
+}
+
+.player.done {
+  justify-content: center;
+}
+
+.player-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.player-done h1 {
+  margin: 6px 0 0;
+  font-family: var(--font-num);
+  font-size: 2.4rem;
+}
+
+.player-check {
+  width: 76px;
+  height: 76px;
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.player-check circle {
+  fill: color-mix(in srgb, var(--green) 18%, transparent);
+  stroke: var(--green);
+}
+
+.player-check path {
+  stroke: var(--green);
+}
+
+.player-done-meta {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.player-saved {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.player-done-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 360px;
+  margin-top: 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player-bar span {
+    transition: none;
+  }
 }

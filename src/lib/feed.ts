@@ -3,17 +3,21 @@
 
 import type { PostgrestError } from '@supabase/supabase-js'
 import { cleanStats, type PostStats } from './postStats'
+import type { StreakFields } from './streak'
 import { supabase } from './supabase'
 
-export interface Profile {
+export interface Profile extends StreakFields {
   user_id: string
   handle: string
   display_name: string
   bio: string
   avatar_url: string | null
+  /** Whether you show your streak on the Feed: null until you've been asked. */
+  show_streak: boolean | null
 }
 
-export interface Author {
+/** Someone's name and picture, and their streak if they show it. */
+export interface Author extends Partial<StreakFields> {
   user_id: string
   handle: string
   display_name: string
@@ -47,7 +51,7 @@ export interface FeedComment {
   author: Author
 }
 
-export interface ProfileCard extends Profile {
+export interface ProfileCard extends Omit<Profile, 'show_streak'> {
   posts: number
   followers: number
   following: number
@@ -103,17 +107,19 @@ function check<T>(res: { data: T; error: PostgrestError | null }): T {
 
 // ---------- Profiles ----------
 
+const PROFILE_COLUMNS = 'user_id, handle, display_name, bio, avatar_url, show_streak, streak_weeks, streak_week'
+
 export async function getMyProfile(): Promise<Profile | null> {
   const id = await myId()
-  return check(await sb().from('profiles').select('user_id, handle, display_name, bio, avatar_url').eq('user_id', id).maybeSingle())
+  return check(await sb().from('profiles').select(PROFILE_COLUMNS).eq('user_id', id).maybeSingle())
 }
 
-export async function saveProfile(p: Omit<Profile, 'user_id'>): Promise<Profile> {
+export async function saveProfile(p: Pick<Profile, 'handle' | 'display_name' | 'bio' | 'avatar_url'>): Promise<Profile> {
   const id = await myId()
   const res = await sb()
     .from('profiles')
     .upsert({ user_id: id, handle: p.handle, display_name: p.display_name.trim(), bio: p.bio.trim(), avatar_url: p.avatar_url }, { onConflict: 'user_id' })
-    .select('user_id, handle, display_name, bio, avatar_url')
+    .select(PROFILE_COLUMNS)
     .single()
   if (res.error?.code === '23505') throw new FeedError('That handle is taken. Try another.')
   return check(res) as Profile

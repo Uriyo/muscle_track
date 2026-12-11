@@ -10,6 +10,7 @@
 import type { Exercise } from '../data/exercises'
 import type { RegionId } from '../data/muscles'
 import { DAY_NAME_MAX, cleanItems, type RoutineId, type RoutineItem } from '../data/routines'
+import { cleanFlowName, cleanSteps, isFlowStyle, type FlowStep } from '../data/yoga'
 import {
   db,
   getMeta,
@@ -19,10 +20,12 @@ import {
   type Deletion,
   type MealEntry,
   type SetEntry,
+  type StoredFlow,
   type StoredRoutine,
   type WeightEntry,
   type Workout,
 } from '../db'
+import { publishStreak } from './streakShare'
 import { dayKey } from './weight'
 import { supabase } from './supabase'
 
@@ -108,6 +111,18 @@ export interface RemoteCardio {
   minutes: number | string
   distance_km: number | string | null
   workout_id: string | null
+  title?: string | null
+  deleted: boolean
+  updated_at?: string
+}
+
+export interface RemoteFlow {
+  id: string
+  user_id: string
+  name: string
+  style: string
+  steps: FlowStep[]
+  created_at: string
   deleted: boolean
   updated_at?: string
 }
@@ -237,6 +252,7 @@ export function cardioToRemote(c: CardioEntry, userId: string): RemoteCardio {
     minutes: c.minutes,
     distance_km: c.distanceKm ?? null,
     workout_id: c.workoutUid ?? null,
+    title: c.title ?? null,
     deleted: false,
   }
 }
@@ -249,9 +265,22 @@ export function cardioFromRemote(r: RemoteCardio): Omit<CardioEntry, 'id'> {
     minutes: Number(r.minutes),
     ...(r.distance_km !== null ? { distanceKm: Number(r.distance_km) } : {}),
     ...(r.workout_id ? { workoutUid: r.workout_id } : {}),
+    ...(r.title ? { title: r.title.slice(0, 60) } : {}),
     dirty: 0,
     mtime: Date.now(),
   }
+}
+
+export function flowToRemote(f: StoredFlow, userId: string): RemoteFlow {
+  return { id: f.id, user_id: userId, name: f.name, style: f.style, steps: f.steps, created_at: iso(f.createdAt), deleted: false }
+}
+
+/** A flow from the cloud, or null if it isn't usable (no name or no steps left after cleaning). */
+export function flowFromRemote(r: RemoteFlow): StoredFlow | null {
+  const name = cleanFlowName(r.name)
+  const steps = cleanSteps(r.steps)
+  if (!name || !steps.length) return null
+  return { id: r.id, name, style: isFlowStyle(r.style) ? r.style : 'yoga', steps, createdAt: Date.parse(r.created_at) || Date.now(), dirty: 0, mtime: Date.now() }
 }
 
 export function mealToRemote(m: MealEntry, userId: string): RemoteMeal {
@@ -341,6 +370,8 @@ async function syncOnce(): Promise<void> {
     await claimDevice(userId)
     await push(userId)
     await pull()
+    // Your streak on the Feed, if you show it there. A failure here isn't a sync failure; the next sync retries.
+    await publishStreak(userId).catch(() => {})
     const now = Date.now()
     await setMeta('lastSynced', String(now))
     setState({ status: 'synced', lastSynced: now })
@@ -349,14 +380,14 @@ async function syncOnce(): Promise<void> {
   }
 }
 
-const SYNCED_TABLES = ['workouts', 'sets', 'body_weights', 'custom_exercises', 'routines', 'cardio_sessions', 'meals'] as const
+const SYNCED_TABLES = ['workouts', 'sets', 'body_weights', 'custom_exercises', 'routines', 'cardio_sessions', 'meals', 'yoga_flows'] as const
 
 async function claimDevice(userId: string): Promise<void> {
   const owner = await getMeta('owner')
   if (owner === userId) return
   if (owner) {
     // Another account's copy: replace it with this account's data.
-    await db.transaction('rw', [db.workouts, db.sets, db.weights, db.exercises, db.routines, db.cardio, db.meals, db.deletions, db.meta], async () => {
+    await db.transaction('rw', [db.workouts, db.sets, db.weights, db.exercises, db.routines, db.cardio, db.meals, db.flows, db.deletions, db.meta], async () => {
       await Promise.all([
         db.workouts.clear(),
         db.sets.clear(),
@@ -365,6 +396,7 @@ async function claimDevice(userId: string): Promise<void> {
         db.routines.clear(),
         db.cardio.clear(),
         db.meals.clear(),
+        db.flows.clear(),
         db.deletions.clear(),
       ])
       await Promise.all(SYNCED_TABLES.map((t) => db.meta.delete(`cursor:${t}`)))
@@ -467,6 +499,18 @@ async function push(userId: string): Promise<void> {
       .anyOf([...sent.keys()])
       .modify((m) => {
         if (m.mtime === sent.get(m.id)) m.dirty = 0
+      })
+  }
+
+  for (const batch of chunks(await db.flows.where('dirty').equals(1).toArray())) {
+    const { error } = await sb.from('yoga_flows').upsert(batch.map((f) => flowToRemote(f, userId)), { onConflict: 'id' })
+    if (error) throw error
+    const sent = new Map(batch.map((f) => [f.id, f.mtime]))
+    await db.flows
+      .where('id')
+      .anyOf([...sent.keys()])
+      .modify((f) => {
+        if (f.mtime === sent.get(f.id)) f.dirty = 0
       })
   }
 
@@ -601,6 +645,18 @@ async function pull(): Promise<void> {
           if (local) await db.meals.delete(local.id)
         } else if (local) await db.meals.update(local.id, mealFromRemote(r))
         else await db.meals.add(mealFromRemote(r) as MealEntry)
+      }
+    }),
+  )
+
+  await pullTable<RemoteFlow>('yoga_flows', (rows) =>
+    db.transaction('rw', db.flows, async () => {
+      for (const r of rows) {
+        const local = await db.flows.get(r.id)
+        if (local?.dirty) continue
+        const flow = r.deleted ? null : flowFromRemote(r)
+        if (flow) await db.flows.put(flow)
+        else if (local) await db.flows.delete(r.id)
       }
     }),
   )

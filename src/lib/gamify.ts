@@ -144,19 +144,28 @@ export function weeklyQuests(sets: SetEntry[], exercises: Map<string, Exercise>,
   ]
 }
 
-/** Weeks in a row (counting back from now) with at least the weekly workout goal. */
-export function weeklyStreak(sets: SetEntry[], now: number): number {
+/**
+ * Weeks in a row (counting back from now) with at least the weekly workout goal, and the start of the latest
+ * week that counted (this week once it has, otherwise last week; null with no streak).
+ */
+export function streakRun(sets: Pick<SetEntry, 'at' | 'workoutId'>[], now: number): { weeks: number; lastWeek: number | null } {
   const workoutsIn = (start: number) =>
     new Set(sets.filter((s) => s.at >= start && s.at < endOfWeek(start)).map((s) => s.workoutId)).size
   let week = startOfWeek(now)
   // This week still counts as alive until it's over.
   if (workoutsIn(week) < WEEKLY_WORKOUT_GOAL) week = shiftWeek(week, -1)
+  const lastWeek = week
   let streak = 0
   while (workoutsIn(week) >= WEEKLY_WORKOUT_GOAL) {
     streak++
     week = shiftWeek(week, -1)
   }
-  return streak
+  return { weeks: streak, lastWeek: streak ? lastWeek : null }
+}
+
+/** Weeks in a row (counting back from now) with at least the weekly workout goal. */
+export function weeklyStreak(sets: SetEntry[], now: number): number {
+  return streakRun(sets, now).weeks
 }
 
 export interface Badge {

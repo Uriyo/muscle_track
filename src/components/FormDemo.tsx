@@ -391,6 +391,47 @@ export function ExerciseThumb({ exercise, size = 44 }: { exercise: { id: string;
   )
 }
 
+/**
+ * Any demo's figure at moment `t` (0 = first pose, 1 = second), framed to fit. Used for yoga poses: `square` for
+ * thumbnails, `mirrored` for the left side of a one-sided pose.
+ */
+export function DemoFigure({
+  demo,
+  regions = [],
+  t = 1,
+  square = false,
+  mirrored = false,
+  minimal = false,
+  className,
+  label,
+}: {
+  demo: Demo
+  regions?: readonly RegionId[]
+  t?: number
+  square?: boolean
+  mirrored?: boolean
+  minimal?: boolean
+  className?: string
+  label?: string
+}) {
+  const frame = square ? squareFrameFor(demo) : frameFor(demo)
+  const [x, , w] = frame.split(' ').map(Number)
+  return (
+    <svg
+      viewBox={frame}
+      preserveAspectRatio="xMidYMax meet"
+      className={className}
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+    >
+      <g transform={mirrored ? `translate(${2 * x + w} 0) scale(-1 1)` : undefined}>
+        <FormFigure demo={demo} regions={regions} t={t} minimal={minimal} />
+      </g>
+    </svg>
+  )
+}
+
 /** A white figure for cover art (training days). */
 export function CoverFigure({ demoId, t = THUMB_T[demoId] ?? 1 }: { demoId: string; t?: number }) {
   const demo = DEMOS[demoId]

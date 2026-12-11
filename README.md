@@ -151,10 +151,26 @@ Copy `.env.example` to `.env`:
   - **Yoga**: its own section for yoga & mobility (yoga, hatha, vinyasa, power yoga, yin, ashtanga, hot yoga,
     stretching, mobility, pilates, breathwork), counted separately from cardio everywhere: its weekly total and chart,
     a Yoga option on Summary's chart, Home's Today panel and Wrapped. Stored with cardio (`cardio_sessions`).
+    "Follow a flow" opens Library → Yoga; sessions from a flow show its name.
   - **Home → Today**: protein so far with Snap a meal, and cardio and yoga this week.
 - **Library**: workouts, your plan (training days) and 94 built-in exercises across chest, shoulders, back, arms, core
   and legs, each with an animated form guide and thumbnail (tap one to open it); create your own
   exercises with main and helper muscles.
+- **Yoga** (Library → Yoga):
+  - **49 poses** in seven groups (standing, balance, hands and knees, backbends, seated and hips, twists, rest), each
+    with its English and Sanskrit name, an animated figure showing how to get into it, a usual hold, three cues,
+    where you'll feel it and, for a few, a caution. Search by either name. One-sided poses are drawn on the right
+    side and mirrored for the left. Data in `src/data/yoga.ts`, figures in `src/data/yogaDemos.ts` (development
+    contact sheet: `#/dev/demos?set=yoga`).
+  - **Flows**: Sun Salutation A and B, Morning wake-up, After leg day, Back relief, Core and balance, Wind down.
+  - **Player**: a get-ready countdown, then each pose shown and timed (the figure moves from one pose into the next),
+    with pause, back (restart, or the previous pose) and skip, a progress bar, the next pose, optional spoken pose
+    names (on-device speech), and the screen kept on where the browser allows. Finishing saves a yoga session to
+    Body → Yoga (with Undo); ending early after 30 s offers to save what you did.
+  - **Your own flows**: start blank or from "Make my own version" of any flow; add poses (one-sided poses add
+    both sides), change holds, reorder, remove, and choose what it's logged as. Stored on the phone and synced
+    (`yoga_flows`, `supabase/migrations/20261211140000_yoga_flows.sql`, which also adds `title` to
+    `cardio_sessions`).
 - **Feed** (its own tab): an open community, Strava-style. Needs sign-in.
   - **Join**: pick a name and a unique @handle (and optionally show your Google photo). Anyone signed in can find you
     by name or handle (Feed → search) and see what you share, and only that.
@@ -171,6 +187,13 @@ Copy `.env.example` to `.env`:
   - **Props** (a fist bump) and **comments**; a post's page shows who gave props. You can delete comments on your own
     posts; edit your post's title and caption or delete it.
   - **Profiles**: posts, followers and following counts, Follow / Follow back.
+  - **Streaks** (off until you turn them on): your weekly streak (weeks in a row with 3+ workouts, the same one as on
+    Home) as a flame and number next to your name on your posts, in the people list, and as "Week streak" on your
+    profile. The Feed asks once when you have a streak; Edit profile → Show my streak changes it any time. Only the
+    number is shared: the app works it out on the phone and, after each sync, keeps your profile up to date (how
+    many weeks, and the Monday of the latest week that counted). Others only see it while that week is this week or
+    last week, so a lapsed streak disappears without the app being open. Turning it off clears it from the profile
+    (`supabase/migrations/20261211120000_feed_streaks.sql`, `src/lib/streak.ts`, `src/lib/streakShare.ts`).
   - **Safety**: block (both ways: neither sees the other's posts, props or comments, follows end; your blocked list
     is in Edit profile), report a post or comment (hidden for you at once, for everyone after three reports), length
     limits, and caps of 20 posts, 60 comments and 100 follows an hour. Leave the feed deletes your profile, posts,
@@ -181,9 +204,10 @@ Copy `.env.example` to `.env`:
     `blocks`, `posts`, `props`, `comments`, `reports`, a private `post-photos` bucket (signed links, your own folder
     only), and `social_notices` (sent by the `push` function every 5 seconds).
   - **Demo content**: `npm run feed-demo` adds eight pretend people (bios start with "Demo account") with a week of
-    workout posts, 10 photo posts, props, comments and follows; `npm run feed-demo -- --remove` deletes them and
-    everything they posted, photos included. If the demo people are already there, it only adds the photo posts
-    they're missing and leaves the rest alone. Remove them before opening the feed to real people. Uses the
+    workout posts, 10 photo posts, streaks (all but Meera show one), props, comments and follows;
+    `npm run feed-demo -- --remove` deletes them and everything they posted, photos included. If the demo people are
+    already there, it brings their streaks up to date (they lapse a week or two after they were set) and adds any
+    photo posts they're missing, leaving the rest alone. Remove them before opening the feed to real people. Uses the
     logged-in Supabase CLI for the service key (`scripts/feed-demo.ts`). The photos are free Unsplash photos with
     no recognisable faces, scaled to 1080 px with their metadata removed (`scripts/feed-demo-photos`, credits in
     `CREDITS.md` there).

@@ -6,6 +6,7 @@ import { bodyHeat } from '../lib/heat'
 import { formatCount, formatMinutes, timeAgo } from '../lib/postStats'
 import { emptyMuscleTotals } from '../lib/volume'
 import { Avatar } from './Avatar'
+import { StreakChip } from './Streak'
 import { BodyFigures } from './BodyMap'
 import { PhotoViewer } from './PhotoViewer'
 import { Sheet } from './Sheet'
@@ -95,7 +96,10 @@ export function PostCard({
           <Link to={`/feed/u/${post.handle}`} className="post-author">
             <Avatar person={post} />
             <span className="post-author-text">
-              <span className="post-name">{post.display_name}</span>
+              <span className="name-row">
+                <span className="post-name">{post.display_name}</span>
+                <StreakChip person={post} now={now} />
+              </span>
               <span className="post-time">{timeAgo(post.createdAt, now)}</span>
             </span>
           </Link>

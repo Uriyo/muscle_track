@@ -1,8 +1,8 @@
 // Demo content for the Feed: eight pretend people with a week of workout posts, photo posts, props, comments and
 // follows, so the feed has something in it while you build and show it.
 //
-//   npm run feed-demo              add the demo people and posts (or, if the people are already there, just
-//                                  the photo posts they're missing)
+//   npm run feed-demo              add the demo people and posts (or, if the people are already there, bring
+//                                  their streaks up to date and add any photo posts they're missing)
 //   npm run feed-demo -- --remove  delete them (and everything they posted)
 //
 // Every demo person's bio starts with "Demo account", and their accounts are tagged (demo_feed) so --remove
@@ -20,6 +20,8 @@ import { readFileSync } from 'node:fs'
 import { BUILTIN_EXERCISES } from '../src/data/exercises'
 import type { CardioType, SetEntry } from '../src/db'
 import { autoTitle, buildWorkoutStats } from '../src/lib/postStats'
+import { startOfWeek } from '../src/lib/time'
+import { dayKey } from '../src/lib/weight'
 
 const env = Object.fromEntries(
   readFileSync('.env', 'utf8')
@@ -70,15 +72,16 @@ async function demoUsers(): Promise<{ id: string; email: string }[]> {
 
 // ---------- The people ----------
 
+// `streak`: weeks in a row with 3+ workouts, shown on the Feed; null for someone who hasn't turned that on.
 const PEOPLE = [
-  { key: 'riya', name: 'Riya Sharma', handle: 'riya_lifts', bio: 'Demo account. Chasing a 100 kg deadlift.' },
-  { key: 'arjun', name: 'Arjun Mehta', handle: 'arjun_trains', bio: 'Demo account. Push, pull, legs, six days a week.' },
-  { key: 'kavya', name: 'Kavya Nair', handle: 'kavya_moves', bio: 'Demo account. Yoga in the morning, weights at night.' },
-  { key: 'dev', name: 'Dev Patel', handle: 'devpatel_fit', bio: 'Demo account. Back after a knee injury, building slowly.' },
-  { key: 'sana', name: 'Sana Qureshi', handle: 'sana_squats', bio: 'Demo account. Leg day is the best day.' },
-  { key: 'rohan', name: 'Rohan Iyer', handle: 'rohan_runs', bio: 'Demo account. Runner learning to lift.' },
-  { key: 'meera', name: 'Meera Joshi', handle: 'meera_strong', bio: 'Demo account. Home gym, dumbbells only.' },
-  { key: 'kabir', name: 'Kabir Malhotra', handle: 'kabir_benches', bio: 'Demo account. Bench press enthusiast.' },
+  { key: 'riya', name: 'Riya Sharma', handle: 'riya_lifts', bio: 'Demo account. Chasing a 100 kg deadlift.', streak: 6 },
+  { key: 'arjun', name: 'Arjun Mehta', handle: 'arjun_trains', bio: 'Demo account. Push, pull, legs, six days a week.', streak: 14 },
+  { key: 'kavya', name: 'Kavya Nair', handle: 'kavya_moves', bio: 'Demo account. Yoga in the morning, weights at night.', streak: 9 },
+  { key: 'dev', name: 'Dev Patel', handle: 'devpatel_fit', bio: 'Demo account. Back after a knee injury, building slowly.', streak: 3 },
+  { key: 'sana', name: 'Sana Qureshi', handle: 'sana_squats', bio: 'Demo account. Leg day is the best day.', streak: 8 },
+  { key: 'rohan', name: 'Rohan Iyer', handle: 'rohan_runs', bio: 'Demo account. Runner learning to lift.', streak: 21 },
+  { key: 'meera', name: 'Meera Joshi', handle: 'meera_strong', bio: 'Demo account. Home gym, dumbbells only.', streak: null },
+  { key: 'kabir', name: 'Kabir Malhotra', handle: 'kabir_benches', bio: 'Demo account. Bench press enthusiast.', streak: 5 },
 ] as const
 type Who = (typeof PEOPLE)[number]['key']
 
@@ -344,6 +347,15 @@ for (const s of SESSIONS) for (const [id] of [...s.ex, ...(s.before ?? [])]) if 
 const JOINED_DAYS_AGO = 30
 const iso = (t: number) => new Date(t).toISOString()
 
+/** A demo person's streak as of `now`: earned this week, so it shows until the end of next week. */
+const streakOf = (p: (typeof PEOPLE)[number], now: number) =>
+  p.streak ? { show_streak: true, streak_weeks: p.streak, streak_week: dayKey(startOfWeek(now)) } : { show_streak: null, streak_weeks: null, streak_week: null }
+
+/** Brings the demo streaks up to date (they lapse on their own a week or two after they were set). */
+async function refreshStreaks(ids: Record<Who, string>) {
+  for (const p of PEOPLE) await api(`/rest/v1/profiles?user_id=eq.${ids[p.key]}`, { method: 'PATCH', body: streakOf(p, Date.now()) })
+}
+
 /** `daysAgo` days before `now` at local hour `at`; if that (plus `minutes`) is still to come, an hour before `now` instead. */
 function timeOf(now: number, daysAgo: number, at: number, minutes = 0) {
   const day = new Date(now)
@@ -405,8 +417,11 @@ async function remove() {
   console.log(users.length ? `Removed ${users.length} demo people and everything they posted.` : 'No demo people to remove.')
 }
 
-/** The demo people are already there: add the photo posts if they don't have them yet, and leave everything else alone. */
-async function addMissingPhotos(users: { id: string }[]) {
+/**
+ * The demo people are already there: bring their streaks up to date and add the photo posts if they don't have
+ * them yet. Everything else (including anything you did with their posts) is left alone.
+ */
+async function refreshDemo(users: { id: string }[]) {
   const startOver = 'Run `npm run feed-demo -- --remove` first to start over.'
   const profiles = (await api(`/rest/v1/profiles?select=user_id,handle,created_at&user_id=in.(${users.map((u) => u.id).join(',')})`)) as {
     user_id: string
@@ -419,17 +434,19 @@ async function addMissingPhotos(users: { id: string }[]) {
     if (!row) return console.log(`Demo person @${p.handle} is missing. ${startOver}`)
     ids[p.key] = row.user_id
   }
+  await refreshStreaks(ids)
+  const streaks = `Demo streaks are up to date (they show until the end of next week; run this again to refresh them).`
   const photos = await api(`/rest/v1/posts?select=id&kind=eq.photo&limit=1&user_id=in.(${Object.values(ids).join(',')})`)
-  if (photos.length) return console.log(`The demo people and their photo posts are already there. ${startOver}`)
+  if (photos.length) return console.log(`The demo people and their photo posts are already there. ${streaks}\n${startOver}`)
   // Line the photo posts up with the workout posts: both count back from when the demo people were added.
   const seededAt = Math.min(Date.now(), Math.min(...profiles.map((r) => Date.parse(r.created_at))) + JOINED_DAYS_AGO * 86_400_000)
   const n = await addPhotoPosts(ids, seededAt)
-  console.log(`Added ${n.posts} photo posts to the demo people, with ${n.props} props and ${n.comments} comments. Everything else was left as it was.`)
+  console.log(`Added ${n.posts} photo posts to the demo people, with ${n.props} props and ${n.comments} comments. ${streaks}`)
 }
 
 async function add() {
   const existing = await demoUsers()
-  if (existing.length) return addMissingPhotos(existing)
+  if (existing.length) return refreshDemo(existing)
 
   const seededAt = Date.now()
   const ids = {} as Record<Who, string>
@@ -443,7 +460,7 @@ async function add() {
   const joined = seededAt - JOINED_DAYS_AGO * 86_400_000
   await api('/rest/v1/profiles', {
     method: 'POST',
-    body: PEOPLE.map((p) => ({ user_id: ids[p.key], handle: p.handle, display_name: p.name, bio: p.bio, created_at: iso(joined) })),
+    body: PEOPLE.map((p) => ({ user_id: ids[p.key], handle: p.handle, display_name: p.name, bio: p.bio, created_at: iso(joined), ...streakOf(p, seededAt) })),
   })
   await api('/rest/v1/follows', {
     method: 'POST',
@@ -490,6 +507,7 @@ async function add() {
     `Added ${PEOPLE.length} demo people (${PEOPLE.map((p) => '@' + p.handle).join(', ')}), ${posts.length} workout posts, ${photos.posts} photo posts, ` +
       `${out.props.length + photos.props} props, ${out.comments.length + photos.comments} comments and ${Object.values(FOLLOWS).flat().length} follows.`,
   )
+  console.log('Demo streaks show until the end of next week; run `npm run feed-demo` again to refresh them.')
   console.log('Remove them any time with: npm run feed-demo -- --remove')
 }
 

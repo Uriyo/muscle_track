@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { Exercise } from './data/exercises'
 import type { RoutineId, RoutineItem } from './data/routines'
+import type { FlowStep } from './data/yoga'
 
 /** 1 = changed on this device and not uploaded yet. (IndexedDB can't index booleans.) */
 export type Dirty = 0 | 1
@@ -101,6 +102,8 @@ export interface CardioEntry {
   distanceKm?: number
   /** The workout it was part of (a treadmill finisher), by its shared id. */
   workoutUid?: string
+  /** A yoga flow it came from ("Sun Salutation A"). */
+  title?: string
   dirty: Dirty
   mtime: number
 }
@@ -132,10 +135,23 @@ export interface StoredRoutine {
   mtime: number
 }
 
+/** A yoga flow you made (Library → Yoga). Built-in flows live in code. */
+export interface StoredFlow {
+  /** Shared id (a UUID). */
+  id: string
+  name: string
+  /** What it's logged as. */
+  style: CardioType
+  steps: FlowStep[]
+  createdAt: number
+  dirty: Dirty
+  mtime: number
+}
+
 /** A local delete waiting to be uploaded (the cloud keeps a soft-deleted row). */
 export interface Deletion {
   id: number
-  table: 'workouts' | 'sets' | 'body_weights' | 'custom_exercises' | 'routines' | 'cardio_sessions' | 'meals'
+  table: 'workouts' | 'sets' | 'body_weights' | 'custom_exercises' | 'routines' | 'cardio_sessions' | 'meals' | 'yoga_flows'
   key: string
 }
 
@@ -153,6 +169,7 @@ export const db = new Dexie('gym-log') as Dexie & {
   routines: EntityTable<StoredRoutine, 'id'>
   cardio: EntityTable<CardioEntry, 'id'>
   meals: EntityTable<MealEntry, 'id'>
+  flows: EntityTable<StoredFlow, 'id'>
   deletions: EntityTable<Deletion, 'id'>
   meta: EntityTable<Meta, 'key'>
 }
@@ -202,6 +219,11 @@ db.version(4).stores({
 db.version(5).stores({
   cardio: '++id, &uid, at, workoutUid, dirty',
   meals: '++id, &uid, at, day, dirty',
+})
+
+// v6: your own yoga flows.
+db.version(6).stores({
+  flows: 'id, dirty',
 })
 
 export async function getMeta(key: string): Promise<string | undefined> {

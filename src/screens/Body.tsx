@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { CardioSheet } from '../components/CardioSheet'
 import { ColumnChart } from '../components/ColumnChart'
 import { AddFood, MealSnap, ProteinBar, QuickProtein } from '../components/Meals'
@@ -189,6 +189,11 @@ function ActivityPanel({ kind }: { kind: 'cardio' | 'yoga' }) {
         <button type="button" className="primary-btn block" onClick={() => setLogging(true)}>
           {cfg.log}
         </button>
+        {kind === 'yoga' && (
+          <Link to="/library?tab=yoga" className="secondary-btn block">
+            Follow a flow
+          </Link>
+        )}
       </section>
 
       {list.length > 0 && (
@@ -213,13 +218,14 @@ function ActivityPanel({ kind }: { kind: 'cardio' | 'yoga' }) {
                 <li key={c.id} className="meal-row">
                   <span className="meal-row-text">
                     <span className="meal-row-name">
-                      {CARDIO_NAME[c.type]}, {formatMinutes(c.minutes)}
+                      {c.title ?? CARDIO_NAME[c.type]}, {formatMinutes(c.minutes)}
                       {c.distanceKm ? `, ${c.distanceKm} km` : ''}
                     </span>
                     <span className="meal-row-meta">
                       {dayKey(c.at) === dayKey(now) ? `Today, ${timeOf(c.at)}` : formatDay(c.at)}
                       {p ? `, ${p}` : ''}
                       {c.workoutUid ? ', with a workout' : ''}
+                      {c.title ? `, ${CARDIO_NAME[c.type].toLowerCase()}` : ''}
                     </span>
                   </span>
                   <button type="button" className="icon-btn small" aria-label={`Delete ${CARDIO_NAME[c.type].toLowerCase()} session`} onClick={() => void deleteCardio(c.id)}>

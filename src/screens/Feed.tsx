@@ -5,10 +5,14 @@ import { GoogleButton } from '../components/GoogleButton'
 import { NewPhotoPost } from '../components/NewPhotoPost'
 import { PostCard } from '../components/PostCard'
 import { ProfileForm } from '../components/ProfileForm'
+import { FlameIcon } from '../components/Streak'
 import { useNow } from '../hooks/useData'
-import { useMyProfile } from '../hooks/useFeed'
+import { setMyProfile, useMyProfile, useMyStreak } from '../hooks/useFeed'
+import { useToast } from '../hooks/useToast'
 import { feedMessage, loadFeed, PAGE, type FeedPost, type Profile } from '../lib/feed'
-import { feedCache } from '../lib/feedCache'
+import { clearFeedCache, feedCache } from '../lib/feedCache'
+import { streakLabel } from '../lib/streak'
+import { setShowStreak } from '../lib/streakShare'
 
 type Scope = 'following' | 'everyone'
 
@@ -137,6 +141,52 @@ function Posts({ cacheKey: key, userId, scope, author, empty }: ListProps & { ca
   )
 }
 
+/**
+ * Asks once, when you have a streak and haven't been asked yet, whether to show it on the Feed. Either answer is
+ * kept on your profile, so you're not asked again on another phone; Edit profile changes it later.
+ */
+function StreakAsk({ userId, profile, onAnswered }: { userId: string; profile: Profile; onAnswered: () => void }) {
+  const toast = useToast()
+  const now = useNow(60_000)
+  const mine = useMyStreak(now)
+  const [busy, setBusy] = useState(false)
+  const weeks = mine?.streak_weeks ?? 0
+  if (profile.show_streak !== null || weeks < 1) return null
+  const answer = async (on: boolean) => {
+    setBusy(true)
+    try {
+      const row = await setShowStreak(userId, on)
+      setMyProfile(userId, { ...profile, ...row })
+      clearFeedCache()
+      toast({ text: on ? 'Your streak now shows on the Feed' : 'Okay. You can turn it on in Edit profile.' })
+      onAnswered()
+    } catch (e) {
+      toast({ text: feedMessage(e) })
+      setBusy(false)
+    }
+  }
+  return (
+    <section className="streak-ask" aria-labelledby="streak-ask-title">
+      <div className="streak-ask-badge" aria-hidden="true">
+        <FlameIcon />
+        <span className="num">{weeks}</span>
+      </div>
+      <div className="streak-ask-text">
+        <h2 id="streak-ask-title">You’re on a {streakLabel(weeks)}</h2>
+        <p>Show it next to your name on your posts and profile? Only the number of weeks is shared, never your workouts.</p>
+        <div className="streak-ask-actions">
+          <button type="button" className="primary-btn small" disabled={busy} onClick={() => void answer(true)}>
+            Show my streak
+          </button>
+          <button type="button" className="text-btn" disabled={busy} onClick={() => void answer(false)}>
+            No thanks
+          </button>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 /** The Feed tab: posts from people you follow, or from everyone (Discover). */
 export function Feed() {
   const [params, setParams] = useSearchParams()
@@ -177,6 +227,7 @@ export function Feed() {
                 Discover
               </button>
             </div>
+            <StreakAsk userId={userId} profile={profile} onAnswered={() => setVersion((v) => v + 1)} />
             <PostList
               key={version}
               userId={userId}

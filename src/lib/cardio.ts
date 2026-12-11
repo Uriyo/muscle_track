@@ -14,6 +14,8 @@ export interface NewCardio {
   distanceKm?: number
   at?: number
   workoutUid?: string
+  /** The yoga flow it came from. */
+  title?: string
 }
 
 export async function logCardio(c: NewCardio): Promise<number> {
@@ -24,6 +26,7 @@ export async function logCardio(c: NewCardio): Promise<number> {
     minutes: c.minutes,
     ...(c.distanceKm ? { distanceKm: c.distanceKm } : {}),
     ...(c.workoutUid ? { workoutUid: c.workoutUid } : {}),
+    ...(c.title ? { title: c.title.slice(0, 60) } : {}),
     dirty: 1,
     mtime: Date.now(),
   })

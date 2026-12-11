@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { db } from '../db'
 import { feedMessage, getMyProfile, type Profile } from '../lib/feed'
+import { streakFields, type StreakFields } from '../lib/streak'
 import { useAuth } from './useAuth'
 
 // Your feed profile, shared by every screen (loaded once per account).
@@ -55,4 +58,10 @@ export function useMyProfile(): MyProfile {
   if (snap?.userId === userId) return { status: 'ready', userId, profile: snap.profile }
   if (error) return { status: 'error', error, retry }
   return { status: 'loading' }
+}
+
+/** Your own streak, worked out from your log (undefined while loading). */
+export function useMyStreak(now: number): StreakFields | undefined {
+  const sets = useLiveQuery(() => db.sets.toArray(), [])
+  return useMemo(() => (sets ? streakFields(sets, now) : undefined), [sets, now])
 }
