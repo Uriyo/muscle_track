@@ -7,6 +7,7 @@ import { addMeal, estimateMeal, forgetFood, getMyFoods, rememberFood, servingNam
 import { Chevron } from './FormGuide'
 import { Sheet } from './Sheet'
 import { Stepper } from './Stepper'
+import { FactWhileWaitingWithYours } from './Facts'
 
 /** Today's protein against the target. */
 export function ProteinBar({ eaten, target, calories }: { eaten: number; target: number; calories?: number }) {
@@ -144,11 +145,7 @@ export function MealSnap({ compact = false }: { compact?: boolean }) {
       {step.kind !== 'idle' && (
         <Sheet label="Meal estimate" onClose={close} className="form-sheet meal-sheet">
           {'preview' in step && step.preview && <img className="meal-photo" src={step.preview} alt="Your meal" />}
-          {step.kind === 'working' && (
-            <p className="meal-working" role="status">
-              Looking at your plate…
-            </p>
-          )}
+          {step.kind === 'working' && <FactWhileWaitingWithYours label="Looking at your plate…" labelClassName="meal-working" />}
           {step.kind === 'error' && (
             <>
               <p className="form-error" role="alert">

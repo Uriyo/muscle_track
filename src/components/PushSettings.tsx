@@ -178,6 +178,7 @@ export function PushSettings() {
               </label>
             </div>
           )}
+          <Toggle label="Weekly review" hint="Monday morning: last week in numbers, and what stood out." checked={prefs.weekly_on} onChange={(v) => update({ weekly_on: v })} />
           <Toggle label="Monthly Wrapped" hint="On the 1st, when last month’s story is ready." checked={prefs.wrapped_on} onChange={(v) => update({ wrapped_on: v })} />
           <Toggle label="Feed" hint="Props, comments and new followers." checked={prefs.social_on} onChange={(v) => update({ social_on: v })} />
           <div className="push-actions">

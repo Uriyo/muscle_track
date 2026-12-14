@@ -31,6 +31,8 @@ export interface WeekSummary {
   previousWeek?: { workouts: number; workingSets: number; volumeKg: number }
   weight?: { latestKg: number; avg7Kg: number; perWeekKg: number | null }
   streakWeeks: number
+  /** Findings the app worked out from the full log (trends, balance, rest times…). Correct; build on them. */
+  findings?: string[]
 }
 
 export interface Insights {
@@ -56,7 +58,18 @@ export const INSIGHTS_SCHEMA = {
 }
 
 export function insightsPrompt(summary: WeekSummary): string {
-  return `Here is my training week as JSON. Give me a short review.\n\n${JSON.stringify(summary)}`
+  const findings = Array.isArray(summary.findings) ? summary.findings.slice(0, 6).map((f) => String(f).slice(0, 300)) : []
+  const week = { ...summary, findings: undefined }
+  return `Here is my training week as JSON. Give me a short review.
+
+${JSON.stringify(week)}${
+    findings.length
+      ? `
+
+The app has already worked these out from my whole log; they are correct. Build the review on them, don't contradict them, and don't use numbers that aren't in this message:
+${findings.map((f) => `- ${f}`).join('\n')}`
+      : ''
+  }`
 }
 
 export interface VoiceContext {

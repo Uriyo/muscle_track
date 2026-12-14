@@ -17,6 +17,7 @@ import {
   localNow,
   nextDayFor,
   previousMonthKey,
+  shiftDate,
   weekStartDate,
   type Facts,
   type LocalNow,
@@ -107,7 +108,8 @@ const localDateOf = (iso: string, tz: string) => localNow(new Date(iso), tz).dat
 
 async function factsFor(admin: SupabaseClient, userId: string, tz: string, now: LocalNow): Promise<Facts> {
   const since = new Date(Date.now() - 40 * 24 * 3600_000).toISOString()
-  const [recent, last, weighed] = await Promise.all([
+  const tenDays = new Date(Date.now() - 10 * 24 * 3600_000).toISOString()
+  const [recent, last, weighed, sets] = await Promise.all([
     admin.from('workouts').select('started_at, ended_at').eq('user_id', userId).eq('deleted', false).gte('started_at', since),
     admin
       .from('workouts')
@@ -118,10 +120,13 @@ async function factsFor(admin: SupabaseClient, userId: string, tz: string, now: 
       .order('started_at', { ascending: false })
       .limit(1),
     admin.from('body_weights').select('day', { count: 'exact', head: true }).eq('user_id', userId).eq('deleted', false).eq('day', now.date),
+    admin.from('sets').select('logged_at').eq('user_id', userId).eq('deleted', false).eq('warmup', false).gte('logged_at', tenDays),
   ])
   const workouts = recent.data ?? []
   const finishedDays = workouts.filter((w) => w.ended_at).map((w) => localDateOf(w.started_at, tz))
   const monday = weekStartDate(now)
+  const lastMonday = shiftDate(monday, -7)
+  const inLastWeek = (d: string) => d >= lastMonday && d < monday
   const lastMonth = previousMonthKey(now.date)
   const { data: plan } = await admin.from('routines').select('id, name, position, items').eq('user_id', userId).eq('deleted', false)
   const nextDay = nextDayFor(
@@ -133,6 +138,10 @@ async function factsFor(admin: SupabaseClient, userId: string, tz: string, now: 
     workoutsThisWeek: finishedDays.filter((d) => d >= monday && d <= now.date).length,
     weighedToday: (weighed.count ?? 0) > 0,
     lastMonthWorkouts: finishedDays.filter((d) => d.startsWith(lastMonth)).length,
+    lastWeek: {
+      workouts: finishedDays.filter(inLastWeek).length,
+      sets: (sets.data ?? []).filter((s) => inLastWeek(localDateOf(s.logged_at, tz))).length,
+    },
     nextDay,
   }
 }

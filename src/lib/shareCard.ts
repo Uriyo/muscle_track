@@ -1,6 +1,5 @@
 // The last Wrapped slide as an image (1080 × 1920, story size) to share or save.
 
-import { monthKey } from './time'
 import type { MonthWrapped, Tone } from './wrapped'
 
 export const TONES: Record<Tone, [string, string]> = {
@@ -108,7 +107,7 @@ export async function wrappedImage(w: MonthWrapped): Promise<Blob> {
 /** Opens the share sheet with the image, or saves it where sharing files isn't supported. */
 export async function shareWrapped(w: MonthWrapped): Promise<'shared' | 'saved' | 'cancelled'> {
   const blob = await wrappedImage(w)
-  const file = new File([blob], `gym-log-wrapped-${monthKey(w.monthStart)}.png`, { type: 'image/png' })
+  const file = new File([blob], `gym-log-wrapped-${w.key}.png`, { type: 'image/png' })
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: `My ${w.name}, wrapped` })

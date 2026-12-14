@@ -13,6 +13,7 @@ import { feedMessage, loadFeed, PAGE, type FeedPost, type Profile } from '../lib
 import { clearFeedCache, feedCache } from '../lib/feedCache'
 import { streakLabel } from '../lib/streak'
 import { setShowStreak } from '../lib/streakShare'
+import { FactWhileWaitingWithYours } from '../components/Facts'
 
 type Scope = 'following' | 'everyone'
 
@@ -23,7 +24,7 @@ type Scope = 'following' | 'everyone'
 export function FeedGate({ children }: { children: (me: { userId: string; profile: Profile }) => ReactNode }) {
   const me = useMyProfile()
   if (me.status === 'no-cloud') return <p className="empty">The feed needs the online version of the app, with an account.</p>
-  if (me.status === 'loading') return <p className="feed-loading">Loading…</p>
+  if (me.status === 'loading') return <FactWhileWaitingWithYours label="Loading…" labelClassName="feed-loading" />
   if (me.status === 'error')
     return (
       <div className="feed-empty">
@@ -119,7 +120,7 @@ function Posts({ cacheKey: key, userId, scope, author, empty }: ListProps & { ca
           </button>
         </div>
       )
-    return <p className="feed-loading">Loading…</p>
+    return <FactWhileWaitingWithYours label="Loading…" labelClassName="feed-loading" />
   }
   if (list.posts.length === 0) return <>{empty}</>
   return (

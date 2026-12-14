@@ -7,8 +7,9 @@ import { formatMinutes } from '../lib/cardio'
 import { getGramsPerKg } from '../lib/food'
 import { formatSetCount } from '../lib/format'
 import { formatLifted, shareWrapped, TONES } from '../lib/shareCard'
-import { monthFromKey, monthName, shiftMonth } from '../lib/time'
-import { monthWrapped, type MonthWrapped, type Tone } from '../lib/wrapped'
+import { monthFromKey } from '../lib/time'
+import { monthWrapped, yearWrapped, type MonthWrapped, type Tone } from '../lib/wrapped'
+import '../styles/insights.css'
 
 const SLIDE_MS = 6500
 const HOLD_MS = 180
@@ -125,21 +126,39 @@ function buildSlides(w: MonthWrapped): Slide[] {
           </p>
         </In>
         <In i={3}>
-          <div className="w-cal" role="img" aria-label={`Calendar: trained on ${w.days} days`}>
-            {DAY_LETTERS.map((d, i) => (
-              <span key={`h${i}`} className="w-cal-head">
-                {d}
-              </span>
-            ))}
-            {w.calendar.map((on, i) => (
-              <span key={i} className={on === null ? 'w-cal-pad' : on ? 'w-cal-day on' : 'w-cal-day'} />
-            ))}
-          </div>
+          {w.kind === 'year' ? (
+            <div className="w-months" role="img" aria-label={`Workouts by month: ${w.months.map((m) => `${m.label} ${m.workouts}`).join(', ')}`}>
+              {w.months.map((m) => (
+                <span key={m.label} className="w-month">
+                  <i style={{ height: `${(m.workouts / Math.max(1, ...w.months.map((x) => x.workouts))) * 100}%` }} />
+                  <b>{m.label.charAt(0)}</b>
+                </span>
+              ))}
+            </div>
+          ) : (
+            <div className="w-cal" role="img" aria-label={`Calendar: trained on ${w.days} days`}>
+              {DAY_LETTERS.map((d, i) => (
+                <span key={`h${i}`} className="w-cal-head">
+                  {d}
+                </span>
+              ))}
+              {w.calendar.map((on, i) => (
+                <span key={i} className={on === null ? 'w-cal-pad' : on ? 'w-cal-day on' : 'w-cal-day'} />
+              ))}
+            </div>
+          )}
         </In>
+        {w.bestMonth && (
+          <In i={4}>
+            <p className="w-chip">
+              Busiest month: {w.bestMonth.name}, {w.bestMonth.workouts} {w.bestMonth.workouts === 1 ? 'workout' : 'workouts'}
+            </p>
+          </In>
+        )}
         {diff !== null && diff !== 0 && (
           <In i={4}>
             <p className="w-chip">
-              {diff > 0 ? `${diff} more than ${monthName(shiftMonth(w.monthStart, -1))}` : `${-diff} fewer than ${monthName(shiftMonth(w.monthStart, -1))}`}
+              {diff > 0 ? `${diff} more than ${w.previousName}` : `${-diff} fewer than ${w.previousName}`}
             </p>
           </In>
         )}
@@ -224,7 +243,7 @@ function buildSlides(w: MonthWrapped): Slide[] {
               Most: <strong>{most.name}</strong>, {formatSetCount(most.sets)} sets.{' '}
               {least.sets === 0 ? (
                 <>
-                  <strong>{least.name}</strong> didn&rsquo;t get a set. Next month?
+                  <strong>{least.name}</strong> didn&rsquo;t get a set. Next {w.kind}?
                 </>
               ) : (
                 <>
@@ -457,6 +476,30 @@ function buildSlides(w: MonthWrapped): Slide[] {
     })
   }
 
+  if (w.insights.length > 0) {
+    slides.push({
+      key: 'insights',
+      tone: 'night',
+      ring: 'br',
+      label: `What stood out: ${w.insights.map((i) => i.title).join('; ')}`,
+      body: () => (
+        <>
+          <In i={0}>
+            <p className="w-kicker">What stood out</p>
+          </In>
+          <div className="w-insights">
+            {w.insights.map((ins, i) => (
+              <In key={ins.id} i={i + 1} className={`w-insight ${ins.tone}`}>
+                <p className="w-insight-title">{ins.title}</p>
+                <p className="w-insight-body">{ins.body}</p>
+              </In>
+            ))}
+          </div>
+        </>
+      ),
+    })
+  }
+
   const p = w.personality
   slides.push({
     key: 'personality',
@@ -493,7 +536,7 @@ function buildSlides(w: MonthWrapped): Slide[] {
     key: 'card',
     tone: p.tone,
     ring: 'tr',
-    label: 'Your month on one card',
+    label: `Your ${w.kind} on one card`,
     body: () => (
       <>
         <In i={0} className="w-card">
@@ -543,7 +586,8 @@ export function Wrapped() {
   const { month } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
-  const monthStart = monthFromKey(month)
+  const year = month && /^\d{4}$/.test(month) ? Number(month) : undefined
+  const monthStart = year !== undefined ? new Date(year, 0, 1).getTime() : monthFromKey(month)
   const history = useHistory()
   const exercises = useExerciseMap()
   const now = useNow(60_000)
@@ -557,8 +601,13 @@ export function Wrapped() {
   const wasHeld = useRef(false)
 
   const data = useMemo(
-    () => (history && monthStart !== undefined ? monthWrapped({ ...history, exercises, monthStart, now, gramsPerKg: getGramsPerKg() }) : undefined),
-    [history, exercises, monthStart, now],
+    () =>
+      history && monthStart !== undefined
+        ? year !== undefined
+          ? yearWrapped({ ...history, exercises, year, now, gramsPerKg: getGramsPerKg() })
+          : monthWrapped({ ...history, exercises, monthStart, now, gramsPerKg: getGramsPerKg() })
+        : undefined,
+    [history, exercises, monthStart, year, now],
   )
 
   const close = useCallback(() => {
@@ -684,7 +733,7 @@ export function Wrapped() {
           <span className="w-ring" aria-hidden="true" />
           <p className="w-kicker">Nothing to wrap yet</p>
           <h2 className="w-title">No workouts in {data.name}</h2>
-          <p className="w-line">Finish a workout and your month will show up here.</p>
+          <p className="w-line">Finish a workout and your {data.kind} will show up here.</p>
         </div>
       </div>
     )

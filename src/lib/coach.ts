@@ -43,6 +43,8 @@ export function buildWeekSummary(
   weights: WeightEntry[],
   exercises: Map<string, Exercise>,
   now: number,
+  /** What the insight engine found this week (lib/insights.ts), for the coach to build on. */
+  findings: string[] = [],
 ): WeekSummary {
   const end = endOfWeek(weekStart)
   const week = sets.filter((s) => s.at >= weekStart && s.at < end)
@@ -77,5 +79,6 @@ export function buildWeekSummary(
         }
       : undefined,
     streakWeeks: weeklyStreak(sets, now),
+    ...(findings.length ? { findings } : {}),
   }
 }

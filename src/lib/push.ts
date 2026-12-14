@@ -19,6 +19,7 @@ export interface ReminderPrefs {
   weigh_in_on: boolean
   weigh_in_time: string
   wrapped_on: boolean
+  weekly_on: boolean
   rest_on: boolean
   /** Props, comments and new followers from the feed. */
   social_on: boolean
@@ -32,6 +33,7 @@ export const DEFAULT_PREFS: ReminderPrefs = {
   weigh_in_on: false,
   weigh_in_time: '08:00',
   wrapped_on: true,
+  weekly_on: true,
   rest_on: true,
   social_on: true,
 }
@@ -118,6 +120,7 @@ export async function loadPrefs(): Promise<ReminderPrefs> {
     weigh_in_on: data.weigh_in_on,
     weigh_in_time: String(data.weigh_in_time).slice(0, 5),
     wrapped_on: data.wrapped_on,
+    weekly_on: data.weekly_on ?? true,
     rest_on: data.rest_on,
     social_on: data.social_on ?? true,
   }

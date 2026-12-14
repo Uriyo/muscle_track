@@ -20,6 +20,7 @@ import { Workout } from './screens/Workout'
 import { Wrapped } from './screens/Wrapped'
 import { FlowPlayer } from './screens/FlowPlayer'
 import { FlowEditor, FlowScreen } from './screens/Yoga'
+import { Records } from './screens/Records'
 import { WorkoutDetail } from './screens/WorkoutDetail'
 
 // Development only: a sheet of every form demo, for checking the drawings. Not in production builds.
@@ -84,6 +85,7 @@ function Shell() {
           <Route path="/yoga/flow/:id/edit" element={<FlowEditor />} />
           <Route path="/yoga/new" element={<FlowEditor />} />
           <Route path="/yoga/play/:id" element={<FlowPlayer />} />
+          <Route path="/records" element={<Records />} />
           <Route path="/wrapped/:month" element={<Wrapped />} />
           <Route path="/routines" element={<Navigate to="/library?tab=routines" replace />} />
           {DemoSheet && (

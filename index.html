@@ -77,8 +77,99 @@
         ]
       }
     </script>
+    <!-- The splash shown while the app opens (facts: src/data/facts.ts, inlined by the factsSplash plugin). -->
+    <style>
+      .splash {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 32px 28px calc(32px + env(safe-area-inset-bottom, 0px));
+        background: #0e1012;
+        color: #f2f4f5;
+        font-family: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        transition: opacity 0.25s ease;
+      }
+      .splash[hidden] {
+        display: none;
+      }
+      .splash.gone {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .splash-card {
+        width: 100%;
+        max-width: 27rem;
+      }
+      .splash-mark {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 0 0 44px;
+        font-size: 1.35rem;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+      }
+      .splash-mark svg {
+        width: 40px;
+        height: 40px;
+      }
+      .splash-label {
+        margin: 0 0 8px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #ffc61a;
+      }
+      .splash-fact {
+        margin: 0;
+        font-size: 1.35rem;
+        font-weight: 500;
+        line-height: 1.4;
+      }
+      .splash-source {
+        margin: 14px 0 0;
+        font-size: 0.85rem;
+        color: #a3abb3;
+      }
+      html[data-theme='light'] .splash {
+        background: #e9ecea;
+        color: #1b1f23;
+      }
+      html[data-theme='light'] .splash-label {
+        color: #7a5600;
+      }
+      html[data-theme='light'] .splash-source {
+        color: #59626b;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .splash {
+          transition: none;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="splash" class="splash" hidden aria-hidden="true">
+      <div class="splash-card">
+        <p class="splash-mark">
+          <svg viewBox="0 0 512 512" aria-hidden="true">
+            <rect width="512" height="512" rx="96" fill="#1B1F23" />
+            <rect x="64" y="240" width="384" height="32" rx="8" fill="#C9CED3" />
+            <rect x="112" y="136" width="56" height="240" rx="14" fill="#F5B800" />
+            <rect x="176" y="176" width="36" height="160" rx="10" fill="#17824A" />
+            <rect x="344" y="136" width="56" height="240" rx="14" fill="#F5B800" />
+            <rect x="300" y="176" width="36" height="160" rx="10" fill="#17824A" />
+          </svg>
+          Gym Log
+        </p>
+        <p class="splash-label">Did you know?</p>
+        <p class="splash-fact" id="splash-fact"></p>
+        <p class="splash-source" id="splash-source"></p>
+      </div>
+    </div>
+    <!-- facts-splash-script -->
     <div id="root"></div>
     <noscript>
       <main style="font-family: system-ui, sans-serif; padding: 24px; color: #f2f4f5; background: #0e1012; min-height: 100vh">

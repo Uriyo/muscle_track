@@ -3,7 +3,7 @@
 
 import { dayAfter, dayLabel, resolvePlan, type PlanRow } from './plan.ts'
 
-export type ReminderKind = 'workout' | 'streak' | 'weigh' | 'wrapped'
+export type ReminderKind = 'workout' | 'streak' | 'weigh' | 'wrapped' | 'weekly'
 
 export interface ReminderSettings {
   timezone: string
@@ -16,6 +16,8 @@ export interface ReminderSettings {
   weigh_in_on: boolean
   weigh_in_time: string
   wrapped_on: boolean
+  /** Monday's "your week in review". Missing on rows from before it existed: treated as on. */
+  weekly_on?: boolean
   last_sent: Record<string, string>
 }
 
@@ -46,6 +48,8 @@ export interface Facts {
   workoutsThisWeek: number
   weighedToday: boolean
   lastMonthWorkouts: number
+  /** Last Monday-to-Sunday week. */
+  lastWeek: { workouts: number; sets: number }
   nextDay: { name: string; exercises: number }
 }
 
@@ -60,6 +64,8 @@ export const ROTATION = [
 export const WEEKLY_GOAL = 3
 /** Saturday morning nudge, and the Wrapped reminder on the 1st, at this local time. */
 export const NUDGE_TIME = '10:00'
+/** Monday's week in review, at this local time. */
+export const WEEKLY_TIME = '09:00'
 /** Reminders are checked every 5 minutes; anything due within this many minutes is sent. */
 export const WINDOW_MIN = 15
 
@@ -121,6 +127,7 @@ export function dueKinds(s: ReminderSettings, now: LocalNow): ReminderKind[] {
   if (s.streak_on && now.weekday === 6 && inWindow(now, NUDGE_TIME) && fresh('streak')) out.push('streak')
   if (s.weigh_in_on && inWindow(now, s.weigh_in_time) && fresh('weigh')) out.push('weigh')
   if (s.wrapped_on && now.day === 1 && inWindow(now, NUDGE_TIME) && fresh('wrapped')) out.push('wrapped')
+  if (s.weekly_on !== false && now.weekday === 1 && inWindow(now, WEEKLY_TIME) && fresh('weekly')) out.push('weekly')
   return out
 }
 
@@ -162,6 +169,17 @@ export function buildReminders(kinds: ReminderKind[], now: LocalNow, f: Facts): 
     }
     if (kind === 'weigh' && !f.weighedToday) {
       out.push({ kind, title: 'Morning weigh-in', body: 'Step on the scale and log it in one tap.', tag: 'reminder-weigh', url: './?go=weight' })
+    }
+    if (kind === 'weekly' && f.lastWeek.workouts > 0) {
+      const w = f.lastWeek.workouts
+      const monday = shiftDate(weekStartDate(now), -7)
+      out.push({
+        kind,
+        title: 'Your week in review',
+        body: `${w} ${w === 1 ? 'workout' : 'workouts'}${f.lastWeek.sets ? ` and ${f.lastWeek.sets} sets` : ''} last week. Tap to see what stood out.`,
+        tag: 'reminder-weekly',
+        url: `./#/summary?week=${monday}`,
+      })
     }
     if (kind === 'wrapped' && f.lastMonthWorkouts > 0) {
       const key = previousMonthKey(now.date)

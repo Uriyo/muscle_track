@@ -1,4 +1,4 @@
-// Monthly Wrapped: a month of training turned into a short story. Pure functions over your history,
+// Wrapped: a month (or a whole year) of training turned into a short story. Pure functions over your history,
 // so it's the same on every device and works offline.
 
 import type { BodyPartKey } from '../data/bodyMap'
@@ -8,12 +8,16 @@ import type { CardioEntry, MealEntry, SetEntry, WeightEntry, Workout } from '../
 import { CARDIO_NAME, GROUP_OF } from '../data/cardio'
 import { DEFAULT_G_PER_KG, proteinTarget } from './protein'
 import { formatSet } from './format'
+import { likeLifting } from './compare'
 import { personalBests, progress } from './gamify'
 import { bodyHeat, type PartHeat } from './heat'
+import { insightsFor, pickTop, type Insight } from './insights'
 import { setVolume } from './summary'
 import { daysInMonth, monthName, shiftMonth, startOfMonth } from './time'
 import { perWeek, setsPerMuscle, setsPerRegion } from './volume'
 import { dayKey, dayStart } from './weight'
+
+export { likeLifting }
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
@@ -49,6 +53,11 @@ export interface Personality {
 }
 
 export interface MonthWrapped {
+  /** A month, or a whole year (Year in review). */
+  kind: 'month' | 'year'
+  /** "2026-11", or "2026" for a year: the link and file name. */
+  key: string
+  /** Start of the period (first of the month, or 1 January). */
   monthStart: number
   /** "December", or "December 2025" outside the current year. */
   name: string
@@ -80,7 +89,16 @@ export interface MonthWrapped {
   level: number
   levelsGained: number
   badges: string[]
+  /** The period before (last month, or last year), for comparison. */
   lastMonth: { workouts: number; volumeKg: number } | null
+  /** "October", or "2025". */
+  previousName: string
+  /** A year's workouts month by month (empty for a month). */
+  months: { label: string; workouts: number }[]
+  /** A year's busiest month. */
+  bestMonth: { name: string; workouts: number } | null
+  /** What stood out (lib/insights.ts), best first. */
+  insights: Insight[]
   /** Cardio and sport. */
   active: { sessions: number; minutes: number; km: number; top: string | null } | null
   /** Yoga and mobility. */
@@ -88,25 +106,6 @@ export interface MonthWrapped {
   /** Days with food logged, and how many reached the protein target. */
   protein: { daysLogged: number; daysOnTarget: number; average: number } | null
   personality: Personality
-}
-
-const THINGS = [
-  { one: 'blue whale', many: 'blue whales', kg: 150_000 },
-  { one: 'African elephant', many: 'African elephants', kg: 6_000 },
-  { one: 'car', many: 'cars', kg: 1_500 },
-  { one: 'grand piano', many: 'grand pianos', kg: 450 },
-  { one: 'washing machine', many: 'washing machines', kg: 70 },
-]
-
-/** "4 African elephants", "1.5 cars"… or null for very small totals. */
-export function likeLifting(kg: number): string | null {
-  for (const t of THINGS) {
-    const n = kg / t.kg
-    if (n < 1.5) continue
-    const shown = n >= 3 ? String(Math.round(n)) : String(Math.round(n * 10) / 10).replace(/\.0$/, '')
-    return `${shown} ${t.many}`
-  }
-  return null
 }
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -139,9 +138,26 @@ function scoreText(ex: Exercise | undefined, score: number, weighted: boolean): 
   return `${Math.round(score)} kg`
 }
 
-export function monthWrapped({ workouts, sets, weights, exercises, monthStart, now, cardio = [], meals = [], gramsPerKg = DEFAULT_G_PER_KG }: WrappedInput): MonthWrapped {
-  const start = startOfMonth(monthStart)
-  const end = shiftMonth(start, 1)
+export function monthWrapped(input: WrappedInput): MonthWrapped {
+  const start = startOfMonth(input.monthStart)
+  return wrapPeriod(input, 'month', start, shiftMonth(start, 1))
+}
+
+/** A whole calendar year (Year in review). */
+export function yearWrapped(input: Omit<WrappedInput, 'monthStart'> & { year: number }): MonthWrapped {
+  const start = new Date(input.year, 0, 1).getTime()
+  return wrapPeriod({ ...input, monthStart: start }, 'year', start, new Date(input.year + 1, 0, 1).getTime())
+}
+
+const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+function wrapPeriod(
+  { workouts, sets, weights, exercises, now, cardio = [], meals = [], gramsPerKg = DEFAULT_G_PER_KG }: WrappedInput,
+  kind: 'month' | 'year',
+  start: number,
+  end: number,
+): MonthWrapped {
+  const year = new Date(start).getFullYear()
   const inMonth = (t: number) => t >= start && t < end
   const nameOf = (id: string) => exercises.get(id)?.name ?? 'Exercise'
 
@@ -155,10 +171,20 @@ export function monthWrapped({ workouts, sets, weights, exercises, monthStart, n
   const lead = (first.getDay() + 6) % 7
   const dayCount = daysInMonth(start)
   const trained = new Set(trainedDays)
-  const calendar: (boolean | null)[] = [
-    ...Array<null>(lead).fill(null),
-    ...Array.from({ length: dayCount }, (_, i) => trained.has(dayKey(new Date(first.getFullYear(), first.getMonth(), i + 1, 12).getTime()))),
-  ]
+  const calendar: (boolean | null)[] =
+    kind === 'month'
+      ? [
+          ...Array<null>(lead).fill(null),
+          ...Array.from({ length: dayCount }, (_, i) => trained.has(dayKey(new Date(first.getFullYear(), first.getMonth(), i + 1, 12).getTime()))),
+        ]
+      : []
+  const months =
+    kind === 'year'
+      ? MONTH_LABELS.map((label, i) => ({ label, workouts: monthWorkouts.filter((w) => new Date(w.startedAt).getMonth() === i).length }))
+      : []
+  const busiest = [...months].sort((a, b) => b.workouts - a.workouts)[0]
+  const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+  const bestMonth = busiest && busiest.workouts > 0 ? { name: MONTH_NAMES[MONTH_LABELS.indexOf(busiest.label)], workouts: busiest.workouts } : null
 
   // Volume
   const volumeKg = Math.round(working.reduce((sum, s) => sum + setVolume(exercises.get(s.exerciseId), s), 0))
@@ -250,7 +276,7 @@ export function monthWrapped({ workouts, sets, weights, exercises, monthStart, n
   const badges = after.badges.filter((b) => b.earned && !earnedBefore.has(b.id)).map((b) => b.name)
 
   // Last month, for comparison
-  const prevStart = shiftMonth(start, -1)
+  const prevStart = kind === 'month' ? shiftMonth(start, -1) : new Date(year - 1, 0, 1).getTime()
   const prevWorkouts = workouts.filter((w) => w.endedAt && w.startedAt >= prevStart && w.startedAt < start)
   const prevVolume = Math.round(
     sets.filter((s) => s.at >= prevStart && s.at < start).reduce((sum, s) => sum + setVolume(exercises.get(s.exerciseId), s), 0),
@@ -292,9 +318,13 @@ export function monthWrapped({ workouts, sets, weights, exercises, monthStart, n
       }
     : null
 
+  const insights = pickTop(insightsFor({ workouts, sets, weights, cardio, meals, exercises, gramsPerKg, now }, { kind, from: start, to: end }), 3)
+
   const base = {
+    kind,
+    key: kind === 'month' ? `${year}-${String(new Date(start).getMonth() + 1).padStart(2, '0')}` : String(year),
     monthStart: start,
-    name: monthName(start, now),
+    name: kind === 'month' ? monthName(start, now) : String(year),
     inProgress: now < end,
     workouts: monthWorkouts.length,
     days: trainedDays.length,
@@ -322,6 +352,10 @@ export function monthWrapped({ workouts, sets, weights, exercises, monthStart, n
     levelsGained: after.level - before.level,
     badges,
     lastMonth: prevWorkouts.length ? { workouts: prevWorkouts.length, volumeKg: prevVolume } : null,
+    previousName: kind === 'month' ? monthName(prevStart, now) : String(year - 1),
+    months,
+    bestMonth,
+    insights,
     active,
     yoga,
     protein,
@@ -347,13 +381,16 @@ export function personalityFor(m: Facts, timeIdx = 0, timeCount = 0): Personalit
   ].filter((t): t is string => !!t)
 
   const pick = (name: string, line: string, tone: Tone): Personality => ({ name, line, traits: traits.slice(0, 3), tone })
+  // A year is judged month for month: thresholds scale with the months you trained in.
+  const span = m.kind === 'year' ? 'year' : 'month'
+  const scale = m.kind === 'year' ? Math.max(1, m.months.filter((x) => x.workouts > 0).length) : 1
 
   if (m.workouts < 3 || m.workingSets < 15)
-    return pick('The Fresh Start', 'Every routine starts with a first few sessions. This month you put the first plates on the bar.', 'violet')
-  if (m.prCount >= 6) return pick('The Record Breaker', `You kept moving the line: ${m.prCount} personal bests this month.`, 'ember')
-  if (m.workouts >= 16) return pick('The Regular', `${m.workouts} workouts over ${m.days} days. The gym knows your name.`, 'ocean')
+    return pick('The Fresh Start', `Every routine starts with a first few sessions. This ${span} you put the first plates on the bar.`, 'violet')
+  if (m.prCount >= 6 * (m.kind === 'year' ? scale * 0.6 : 1)) return pick('The Record Breaker', `You kept moving the line: ${m.prCount} personal bests this ${span}.`, 'ember')
+  if (m.workouts >= 16 * scale) return pick('The Regular', `${m.workouts} workouts over ${m.days} days. The gym knows your name.`, 'ocean')
   if (legs >= 0.4) return pick('Leg Day Loyalist', `${Math.round(legs * 100)}% of your sets went to legs. You never skip it.`, 'moss')
-  if (least.sets >= 4) return pick('The Balanced Builder', 'Every muscle group got real work this month. Nothing left behind.', 'ocean')
+  if (least.sets >= 4 * scale) return pick('The Balanced Builder', `Every muscle group got real work this ${span}. Nothing left behind.`, 'ocean')
   if (perSession >= 22) return pick('The Volume Machine', `${Math.round(perSession)} working sets a session. You don't do short workouts.`, 'plum')
   if (push >= 0.45) return pick('The Presser', `${Math.round(push * 100)}% of your sets were pushing: chest, shoulders and triceps.`, 'plum')
   if (timeCount >= 0.6 * m.workouts && timeIdx === 0) return pick('Dawn Patrol', 'Most of your sessions were done before the day started.', 'ember')

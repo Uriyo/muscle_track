@@ -30,6 +30,7 @@ const facts = (over: Partial<Facts> = {}): Facts => ({
   workoutsThisWeek: 1,
   weighedToday: false,
   lastMonthWorkouts: 14,
+  lastWeek: { workouts: 4, sets: 62 },
   nextDay: { name: 'Pull', exercises: 6 },
   ...over,
 })
@@ -66,6 +67,32 @@ describe('which reminders are due', () => {
     expect(dueKinds(settings(), first1000)).toContain('wrapped')
     const morning = localNow(new Date(Date.UTC(2026, 11, 10, 2, 40)), 'Asia/Kolkata') // 08:10
     expect(dueKinds(settings(), morning)).toEqual(['weigh'])
+  })
+})
+
+describe('the weekly review', () => {
+  // 03:35 UTC on Monday 14 Dec 2026 = 09:05 in India
+  const mon0905 = localNow(new Date(Date.UTC(2026, 11, 14, 3, 35)), 'Asia/Kolkata')
+
+  it('is due on Monday morning, once, unless turned off', () => {
+    expect(dueKinds(settings({ weigh_in_on: false }), mon0905)).toEqual(['weekly'])
+    expect(dueKinds(settings({ weigh_in_on: false, weekly_on: false }), mon0905)).toEqual([])
+    expect(dueKinds(settings({ weigh_in_on: false, last_sent: { weekly: '2026-12-14' } }), mon0905)).toEqual([])
+    expect(dueKinds(settings({ weigh_in_on: false }), thu1805)).not.toContain('weekly')
+  })
+
+  it('sums up last week and opens it in Summary', () => {
+    expect(buildReminders(['weekly'], mon0905, facts())).toEqual([
+      {
+        kind: 'weekly',
+        title: 'Your week in review',
+        body: '4 workouts and 62 sets last week. Tap to see what stood out.',
+        tag: 'reminder-weekly',
+        url: './#/summary?week=2026-12-07',
+      },
+    ])
+    expect(buildReminders(['weekly'], mon0905, facts({ lastWeek: { workouts: 1, sets: 0 } }))[0].body).toBe('1 workout last week. Tap to see what stood out.')
+    expect(buildReminders(['weekly'], mon0905, facts({ lastWeek: { workouts: 0, sets: 0 } }))).toEqual([])
   })
 })
 

@@ -131,9 +131,35 @@ the image, re-scrape with LinkedIn's Post Inspector or Facebook's Sharing Debugg
   goes to the AI coach when signed in. Every voice action can be undone. You can also type commands in the sheet.
   Chrome's speech recognition may send audio to Google; newer Chrome versions can recognise on the device, and the
   app asks for that when it's available.
-- **Summary**: Wrapped-style story cards for the week (workouts, volume, top muscles, personal bests, XP), a coach
-  review from Gemini (headline, what went well, what to change, one focus), 8-week charts of sets, volume and
-  workouts, a strength trend per exercise, and the body heat map with sets per muscle.
+- **Summary**: Wrapped-style story cards for the week (workouts, volume, top muscles, personal bests, XP), "What
+  stood out" (the week's top insights, below), a link to Your records, a coach review from Gemini (headline, what
+  went well, what to change, one focus), 8-week charts of sets, volume and workouts, a strength trend per exercise,
+  and the body heat map with sets per muscle. `#/summary?week=2026-12-07` opens a given week.
+- **Insights** (`src/lib/insights.ts`): worked out on the phone from your whole log, so they work offline and nothing
+  extra leaves the device. Each check returns a finding with a score; a report shows the best three (one per kind,
+  a win among them when there is one, and last week's headliners pushed down), with the rest behind "more":
+  - progress: new bests, your fastest-rising lift (estimated one-rep max over 8 weeks), and big compound lifts that
+    haven't gone up in 4+ weeks (accessories at one weight are left alone)
+  - balance: push against pull and quads against hamstrings over 4 weeks; muscles with no sets in 3 weeks
+  - habits: rest between sets (from when each set was logged; a tip under 100 s on big lifts), session length,
+    when you train, light or record weeks, streaks, round-number milestones (workout 100, 50 tonnes)
+  - body and food: weight trend per week (a tip when it drops faster than 1% a week), losing weight while lifts go
+    up, protein days on target and rest days against training days
+  - cardio and yoga: active minutes against WHO's 150 a week (vigorous minutes count double; only if you log
+    cardio), running pace, record yoga weeks.
+  The AI coach gets the week's top findings with its numbers and is told to build on them, so its review can't
+  contradict them or make up numbers.
+- **Your records** (`#/records`, `src/lib/records.ts`): lifetime totals, your best set on every exercise (most-trained
+  first, with an estimated max), biggest week, best month, longest streak, heaviest and longest sessions, longest and
+  fastest runs, most cardio and yoga in a week.
+- **Weekly review notification**: Monday at 9:00 (your time), "4 workouts and 62 sets last week. Tap to see what stood
+  out", opening last week in Summary. Account → Notifications → Weekly review (`reminder_settings.weekly_on`).
+- **Did you know?**: 99 sourced fitness and health facts (`src/data/facts.ts`: WHO, NHS, CDC, ACSM, ISSN, AASM,
+  Cochrane and major journals; no medical advice). A different one shows on the splash while the app opens (written
+  into `index.html` at build time, so it shows before the app's code loads), then stays on Home as a line you can
+  hide. Waits that last over half a second (a meal photo being estimated, the feed loading) show one too, sometimes a
+  fact about your own training ("You've lifted 133 tonnes since November…", `src/lib/personalFacts.ts`). A shuffle
+  bag on the phone means no repeats until you've seen them all.
 - **Monthly Wrapped** (`src/lib/wrapped.ts`, `src/screens/Wrapped.tsx`): a full-screen story of a month, Spotify
   Wrapped style. Tap right for the next slide, left to go back, hold to pause; slides move on by themselves. It covers
   workouts and days trained (with a calendar), total weight lifted ("about as heavy as 4 African elephants"), your top
@@ -141,7 +167,12 @@ the image, re-scrape with LinkedIn's Post Inspector or Facebook's Sharing Debugg
   time of day, longest run), body weight change, XP and badges, and a training personality (The Record Breaker, Leg
   Day Loyalist, The Balanced Builder…). The last slide is a card you can share as a 1080 × 1920 image (the phone's
   share sheet, or saved as a PNG). Open any month from Summary → "Your months, wrapped"; in the first week of a month,
-  Home offers last month's until you've watched it. Worked out on the device from your history.
+  Home offers last month's until you've watched it. Worked out on the device from your history. Each story also has
+  a "What stood out" slide from the insight engine.
+- **Year in review** (`#/wrapped/2026`, `yearWrapped` in `src/lib/wrapped.ts`): the same story for a whole year, with
+  workouts month by month, your busiest month, the year's bests and insights, and a comparison with last year. The
+  current year appears on the "Your months, wrapped" shelf from December, past years always; Home offers it from
+  15 December to 15 January until you've watched it.
 - **Gamification** (`src/lib/gamify.ts`), all derived from your history: XP (sets, workouts, personal bests,
   weigh-ins, quests, badges), levels, a weekly streak (3+ workouts a week), three weekly quests (train 3 times, hit
   all 11 muscles, and your least-trained part lately, e.g. "Rear delt: 4 sets"), and badges like Rear guard, Long

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { BodyMap } from '../components/BodyMap'
 import { ColumnChart } from '../components/ColumnChart'
+import { InsightsCard } from '../components/Insights'
 import { MuscleBars } from '../components/MuscleVolume'
 import { WrappedShelf } from '../components/WrappedEntry'
 import { WeightChart, type ChartPoint } from '../components/WeightChart'
@@ -14,7 +15,9 @@ import { useWeekVolume } from '../hooks/useWeek'
 import { YOGA_GROUPS } from '../data/cardio'
 import { weekCardio, useCardio } from '../lib/cardio'
 import { buildWeekSummary, getInsights, type Insights } from '../lib/coach'
+import { getGramsPerKg } from '../lib/food'
 import { formatSet, formatSetCount } from '../lib/format'
+import { weekReport, type WeekReport } from '../lib/insights'
 import { personalBests, progress } from '../lib/gamify'
 import { formatVolume, percentChange, recentWeeks, setScore, weekStats } from '../lib/summary'
 import { endOfWeek, shiftWeek, startOfWeek, weekLabel } from '../lib/time'
@@ -23,12 +26,32 @@ import { dayStart } from '../lib/weight'
 
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
+/** The week asked for in the link (?week=2026-12-07, e.g. from the Monday notification), if it's a real past week. */
+function askedWeek(value: string | null, thisWeek: number): number | undefined {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined
+  const start = startOfWeek(dayStart(value) + 12 * 3_600_000)
+  return Number.isFinite(start) && start <= thisWeek ? start : undefined
+}
+
 export function Summary() {
   const now = useNow(60_000)
   const thisWeek = startOfWeek(now)
-  const [weekStart, setWeekStart] = useState(thisWeek)
+  const [params] = useSearchParams()
+  const asked = params.get('week')
+  const [weekStart, setWeekStart] = useState(() => askedWeek(asked, thisWeek) ?? thisWeek)
+  // A new week link while Summary is open (the Monday notification tapped with the app open) switches weeks.
+  const [linked, setLinked] = useState(asked)
+  if (asked !== linked) {
+    setLinked(asked)
+    const w = askedWeek(asked, thisWeek)
+    if (w !== undefined) setWeekStart(w)
+  }
   const history = useHistory()
   const exercises = useExerciseMap()
+  const report = useMemo(
+    () => (history ? weekReport({ ...history, exercises, gramsPerKg: getGramsPerKg(), now }, weekStart) : undefined),
+    [history, exercises, now, weekStart],
+  )
 
   return (
     <div className="screen-pad summary">
@@ -55,8 +78,32 @@ export function Summary() {
       {history && (
         <>
           <Stories history={history} exercises={exercises} weekStart={weekStart} now={now} />
+          {report && (
+            <InsightsCard
+              title={weekStart === thisWeek ? 'What stands out so far' : 'What stood out'}
+              top={report.top}
+              all={report.all}
+              empty="Log a few workouts and what stands out about your training shows up here."
+            />
+          )}
+          {history.sets.length > 0 && (
+            <Link to="/records" className="lib-row records-link">
+              <span className="records-link-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4" />
+                </svg>
+              </span>
+              <span className="lib-text">
+                <span className="lib-name">Your records</span>
+                <span className="lib-meta">All-time bests, biggest weeks, longest runs</span>
+              </span>
+              <span className="records-link-go" aria-hidden="true">
+                ›
+              </span>
+            </Link>
+          )}
           <WrappedShelf workouts={history.workouts} now={now} />
-          <CoachCard history={history} exercises={exercises} weekStart={weekStart} now={now} />
+          <CoachCard history={history} exercises={exercises} weekStart={weekStart} now={now} report={report} />
           <WeeklyCharts history={history} exercises={exercises} weekStart={weekStart} />
           <StrengthTrend history={history} exercises={exercises} />
         </>
@@ -188,11 +235,13 @@ function hashString(s: string): string {
   return String(h)
 }
 
-function CoachCard({ history, exercises, weekStart, now }: Props) {
+function CoachCard({ history, exercises, weekStart, now, report }: Props & { report?: WeekReport }) {
   const auth = useAuth()
+  // The coach writes around what the app found (so its numbers are the app's), plus the week's totals.
+  const findings = useMemo(() => (report?.all ?? []).slice(0, 6).map((i) => `${i.title}. ${i.body}`), [report])
   const summary = useMemo(
-    () => buildWeekSummary(weekStart, history.sets, history.weights, exercises, now),
-    [weekStart, history, exercises, now],
+    () => buildWeekSummary(weekStart, history.sets, history.weights, exercises, now, findings),
+    [weekStart, history, exercises, now, findings],
   )
   const key = `coach:${weekStart}`
   const hash = hashString(JSON.stringify({ ...summary, week: '' }))

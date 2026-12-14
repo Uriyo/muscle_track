@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { AccountButton } from '../components/AccountButton'
 import { BodyFigures } from '../components/BodyMap'
 import { Cover, DayCover, WorkoutCover } from '../components/Cover'
+import { DidYouKnow } from '../components/Facts'
 import { VoiceButton } from '../components/Voice'
 import { WeightLogger } from '../components/WeightLogger'
 import { TodayPanel } from '../components/TodayPanel'
@@ -127,6 +128,8 @@ export function Home() {
           </button>
         </section>
       )}
+
+      <DidYouKnow />
 
       <TodayPanel />
 

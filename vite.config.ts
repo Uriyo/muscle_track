@@ -2,6 +2,8 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { FACTS } from './src/data/facts.ts'
+import { splashScript } from './src/lib/factBag.ts'
 
 /**
  * Link previews and search need the site's full address. It comes from VITE_SITE_URL (set it for a custom
@@ -31,9 +33,25 @@ function seo(site: string): Plugin {
   }
 }
 
+/** Puts the facts and the splash's picker into index.html, so the splash shows a fact before the app loads. */
+function factsSplash(): Plugin {
+  const MARK = '<!-- facts-splash-script -->'
+  return {
+    name: 'gym-log-facts-splash',
+    transformIndexHtml(html) {
+      if (!html.includes(MARK)) throw new Error(`index.html is missing ${MARK}`)
+      const script = splashScript(FACTS)
+      // The picker's source is inlined as-is, so it must not rely on bundler helpers.
+      if (script.includes('__name(')) throw new Error('The splash fact picker picked up a bundler helper.')
+      return html.replace(MARK, `<script>${script}</script>`)
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
+    factsSplash(),
     seo(siteUrl({ ...loadEnv(mode, process.cwd(), ''), ...process.env } as Record<string, string>)),
     VitePWA({
       registerType: 'autoUpdate',

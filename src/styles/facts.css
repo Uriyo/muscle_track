@@ -1,0 +1,110 @@
+/* Facts: Home's "Did you know?" line and the card shown during waits. The splash's own styles are inline in
+   index.html, because they have to work before this file loads. */
+
+.did-you-know {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 6px 12px 14px;
+  border-left: 3px solid var(--yellow);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--surface);
+}
+
+.dyk-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.dyk-text {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.dyk-label {
+  font-weight: 600;
+  color: var(--fact-accent);
+}
+
+.fact-source {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.fact-source a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 2px;
+}
+
+.dyk-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-top: -6px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+}
+
+.dyk-close svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.fact-wait {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fact-wait-card {
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  animation: fact-in 0.3s ease both;
+}
+
+.fact-wait-kicker {
+  margin: 0 0 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--fact-accent);
+}
+
+.fact-wait-text {
+  margin: 0;
+  line-height: 1.45;
+}
+
+/* Yellow text reads on dark; light needs a deeper amber. */
+:root {
+  --fact-accent: var(--yellow);
+}
+
+:root[data-theme='light'] {
+  --fact-accent: #7a5600;
+}
+
+@keyframes fact-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fact-wait-card {
+    animation: none;
+  }
+}
